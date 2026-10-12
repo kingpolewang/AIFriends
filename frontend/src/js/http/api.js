@@ -12,7 +12,7 @@ import axios from "axios"
 import {useUserStore} from "@/stores/user.js";
 import CONFIG_API from "@/js/config/config.js";
 
-const BASE_URL = CONFIG_API.HTTP_URL
+const BASE_URL = CONFIG_API.HTTP_URL.replace(/\/+$/, '')
 
 const api = axios.create({
     baseURL: BASE_URL,
@@ -50,6 +50,10 @@ api.interceptors.response.use(
         const user = useUserStore()
         const originalRequest = error?.config
         if (!originalRequest) {
+            return Promise.reject(error)
+        }
+
+        if (error.response?.status === 401 && originalRequest.skipAuthRefresh) {
             return Promise.reject(error)
         }
 

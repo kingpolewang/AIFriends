@@ -14,11 +14,15 @@ class MemoryGraph:
             model='deepseek-chat',
             openai_api_key=os.getenv('API_KEY'),
             openai_api_base=os.getenv('API_BASE'),
+            streaming=True,
         )
         class AgentState(TypedDict):
             messages: Annotated[Sequence[BaseMessage], add_messages]
         def model_call(state: AgentState) -> AgentState:
-            res=llm.invoke(state['messages'])
+            chunks = llm.stream(state['messages'])
+            content = ''.join(str(chunk.content or '') for chunk in chunks)
+            from langchain_core.messages import AIMessage
+            res = AIMessage(content=content)
             return {
                 'messages': [res],
             }

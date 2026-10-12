@@ -4,8 +4,10 @@ import api from "@/js/http/api.js"
 import { useRouter } from "vue-router"
 import Vditor from "vditor"
 import "vditor/dist/index.css"
+import { useUserStore } from "@/stores/user.js"
 
 const router = useRouter()
+const user = useUserStore()
 
 const title = ref("")
 const content = ref("")
@@ -14,6 +16,11 @@ const cover = ref(null)
 const submitting = ref(false)
 
 let vditor = null
+const renderTerminalBlock = (element, editor) => {
+  const code = element.querySelector('code')
+  if (code) code.classList.replace('language-tmux', 'language-bash')
+  Vditor.highlightRender({ enable: true, lineNumber: true, style: 'github-dark' }, element, editor.options.cdn)
+}
 
 // 🚀 初始化编辑器
 onMounted(() => {
@@ -22,7 +29,17 @@ onMounted(() => {
     minHeight: 400,
     placeholder: "开始创作你的博客内容...",
 
-    mode: "sv", // sv 分屏（推荐）
+    mode: "sv",
+    preview: {
+      hljs: { enable: true, lineNumber: true, style: 'github-dark' },
+      markdown: { toc: true, mathBlockPreview: true, codeBlockPreview: true, footnotes: true },
+      math: { engine: 'KaTeX', inlineDigit: false },
+    },
+    customRenders: [
+      { language: 'tmux', render: renderTerminalBlock },
+      { language: 'terminal', render: renderTerminalBlock },
+      { language: 'shell-session', render: renderTerminalBlock },
+    ],
 
     toolbarConfig: {
       pin: true, // 工具栏固定
@@ -44,10 +61,10 @@ onMounted(() => {
 
     // 🚀 图片上传（对接 Django）
     upload: {
-      url: "/api/upload/image/", // 你的后端接口
+      url: "/api/blog/upload-image/",
       fieldName: "file",
       headers: {
-        Authorization: "Bearer " + localStorage.getItem("token"),
+        Authorization: "Bearer " + user.accessToken,
       },
     },
   })
@@ -81,7 +98,8 @@ async function submit() {
     const res = await api.post("/api/blog/create/", formData)
     if (res.data.result === "success") {
       router.push({ name: "blog-index" })
-    }
+    } else alert(res.data.result || '发布失败')
+  } catch (error) { alert(error?.response?.data?.result || '发布失败，请稍后重试')
   } finally {
     submitting.value = false
   }
@@ -89,7 +107,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="page-container flex justify-center px-4">
+  <div class="page-container blog-editor flex justify-center px-4">
     <!-- ✅ 宽度加大 -->
     <div class="glass-card w-full max-w-3xl p-6 rounded-2xl shadow-xl">
       <h1 class="text-xl font-semibold mb-6 text-center handwritten-content text-primary">

@@ -10,7 +10,7 @@ import { useUserStore } from "@/stores/user.js";
 import api from "./api.js";
 import CONFIG_API from "@/js/config/config.js";
 
-const BASE_URL = CONFIG_API.HTTP_URL
+const BASE_URL = CONFIG_API.HTTP_URL.replace(/\/+$/, '')
 
 /**
  * 通用的流式请求工具

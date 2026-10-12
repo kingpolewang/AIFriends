@@ -101,13 +101,13 @@ defineExpose({
   <input ref="file-input-ref" type="file" class="hidden" accept="image/*" @change="onFileChange">
   <dialog ref="modal-ref" class="modal">
     <div class="modal-box transition-none max-w-2xl">
-      <button @click="modalRef.close()" class="btn btn-sm btn-circle btn-ghost
+      <button type="button" @click="modalRef.close()" class="btn btn-sm btn-circle btn-ghost
         absolute right-2 top-2">✕</button>
-    </div>
     <div ref="croppie-ref" class="flex flex-col my-4"></div>
     <div class="modal-action">
-      <button @click="modalRef.close()" class="btn">取消</button>
-      <button @click="crop" class="btn btn-neutral">确定</button>
+      <button type="button" @click="modalRef.close()" class="btn">取消</button>
+      <button type="button" @click="crop" class="btn btn-neutral">确定</button>
+    </div>
     </div>
   </dialog>
 </template>

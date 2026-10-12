@@ -27,6 +27,11 @@ from web.views.user.account.logout import LogoutView
 from web.views.user.account.refresh_token import RefreshTokenView
 from web.views.user.account.register import RegisterView
 from web.views.user.profile.update import UpdateProfileView
+from web.views.music import PlaylistDetailView, PlaylistListView, PlaylistSongsView, SongDetailView, SongListView, SongPlayView
+from web.views.listening import ListeningRoomListView, ListeningRoomDetailView, ListeningRoomJoinView, ListeningRoomControlView
+from web.views.blog.upload_image import BlogImageUploadView
+from web.views.multi_agent import MultiAgentRoomListView, MultiAgentRoomDetailView, MultiAgentMessageView
+from web.views.chat_room import ChatRoomListView, ChatRoomDetailView, ChatRoomJoinView, ChatRoomMessagesView
 
 urlpatterns = [
     path('api/user/account/login/', LoginView.as_view()),
@@ -59,11 +64,31 @@ urlpatterns = [
 
     #博客系统模块
     path('api/blog/create/', CreateBlogView.as_view()),
+    path('api/blog/upload-image/', BlogImageUploadView.as_view()),
     path('api/blog/my_list/',GetMyListView.as_view()),
     path('api/blog/update/',UpdateBlogView.as_view()),
     path('api/blog/remove/',RemoveBlogView.as_view()),
     path('api/blog/list/',GetAllBlogsView.as_view()),
     path("api/blog/detail/<int:blog_id>/", GetBlogDetailView.as_view()),
+    # 音乐模块
+    path('api/music/songs/', SongListView.as_view()),
+    path('api/music/songs/<int:song_id>/', SongDetailView.as_view()),
+    path('api/music/songs/<int:song_id>/play/', SongPlayView.as_view()),
+    path('api/music/playlists/', PlaylistListView.as_view()),
+    path('api/music/playlists/<int:playlist_id>/', PlaylistDetailView.as_view()),
+    path('api/music/playlists/<int:playlist_id>/songs/', PlaylistSongsView.as_view()),
+    path('api/music/playlists/<int:playlist_id>/songs/<int:song_id>/', PlaylistSongsView.as_view()),
+    path('api/music/rooms/', ListeningRoomListView.as_view()),
+    path('api/music/rooms/<int:room_id>/', ListeningRoomDetailView.as_view()),
+    path('api/music/rooms/<int:room_id>/join/', ListeningRoomJoinView.as_view()),
+    path('api/music/rooms/<int:room_id>/control/', ListeningRoomControlView.as_view()),
+    path('api/multi-agent/rooms/', MultiAgentRoomListView.as_view()),
+    path('api/multi-agent/rooms/<int:room_id>/', MultiAgentRoomDetailView.as_view()),
+    path('api/multi-agent/rooms/<int:room_id>/messages/', MultiAgentMessageView.as_view()),
+    path('api/chat/rooms/', ChatRoomListView.as_view()),
+    path('api/chat/rooms/<int:room_id>/join/', ChatRoomJoinView.as_view()),
+    path('api/chat/rooms/<int:room_id>/', ChatRoomDetailView.as_view()),
+    path('api/chat/rooms/<int:room_id>/messages/', ChatRoomMessagesView.as_view()),
     path('', index),
     re_path(r'^(?!media/|static/|assets/).*$', index)
 ]

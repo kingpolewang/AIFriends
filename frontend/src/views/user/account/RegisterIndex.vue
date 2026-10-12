@@ -37,7 +37,7 @@ import api from "@/js/http/api.js";
           errorMessage.value=data.result
         }
       }catch (err){
-        console.log(err)
+        errorMessage.value = err?.response?.data?.result || '注册请求失败，请检查服务器配置后重试'
       }
     }
   }

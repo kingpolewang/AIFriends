@@ -1,13 +1,11 @@
 #删除角色
-from os import remove
-
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from web.models.character import Character
-from web.views.utils.photo import remove_old_photo
+from web.views.utils.photo import delete_stored_file, file_snapshot
 
 
 class RemoveCharacterView(APIView):
@@ -21,9 +19,11 @@ class RemoveCharacterView(APIView):
             # pk 是 Django 模型中主键（primary key）的通用访问方式
             # Django默认会创建一个名为 'id' 的自增主键  所以 pk 实际上指向 id 字段
             character =Character.objects.get(pk=character_id,author__user=request.user)
-            remove_old_photo(character.photo)
-            remove_old_photo(character.background_image)
+            photo_name, photo_storage = file_snapshot(character.photo)
+            background_name, background_storage = file_snapshot(character.background_image)
             character.delete()
+            delete_stored_file(photo_name, storage=photo_storage, model=Character, field_name='photo')
+            delete_stored_file(background_name, storage=background_storage, model=Character, field_name='background_image')
             return Response({
                 'result': 'success',
             })

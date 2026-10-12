@@ -11,15 +11,16 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+import os
 from dotenv import load_dotenv
 import mimetypes
 
 mimetypes.add_type("application/javascript", ".mjs", True)
 
-#自动加载环境变量 backend下的 .env文件  将文件中的环境变量加载到内存中
-load_dotenv()
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+# 始终从 backend/.env 加载模型与语音服务配置，避免因启动目录不同而读取失败。
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -29,9 +30,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "django-insecure-+-fry4yid6+_(-l3f9x_fw#la79(dshrlsnqk*r1-f=!j=f=3f"
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# 生产环境默认关闭调试；本地开发请在 backend/.env 中显式设置 DJANGO_DEBUG=true。
+DEBUG = os.getenv('DJANGO_DEBUG', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
 
-ALLOWED_HOSTS = ['127.0.0.1','app7555.acapp.acwing.com.cn']
+configured_hosts = os.getenv('DJANGO_ALLOWED_HOSTS', '').strip()
+default_hosts = [
+    '127.0.0.1',
+    'localhost',
+    'app7555.acapp.acwing.com.cn',
+    'kingpole.xyz',
+    'www.kingpole.xyz',
+]
+ALLOWED_HOSTS = list(dict.fromkeys(
+    default_hosts + [host.strip() for host in configured_hosts.split(',') if host.strip()]
+))
 
 
 # Application definition
@@ -127,7 +139,7 @@ USE_TZ = True
 
 #使得框架找到对应的文件
 # 设置static和media静态文件路径
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 
 if not DEBUG:
     STATIC_ROOT = BASE_DIR / 'static'  # 生产阶段使用
@@ -136,10 +148,8 @@ else:
         BASE_DIR / 'static',
     ]
 
-if DEBUG:
-    MEDIA_URL = 'http://127.0.0.1:8000/media/'
-else:
-    MEDIA_URL='https://app7555.acapp.acwing.com.cn/media/'
+MEDIA_URL = os.getenv('MEDIA_URL', '/media/')
+AUTH_COOKIE_DOMAIN = os.getenv('AUTH_COOKIE_DOMAIN', '').strip() or None
 
 MEDIA_ROOT = BASE_DIR / 'media'
 
@@ -169,4 +179,14 @@ CORS_ALLOW_CREDENTIALS = True
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
+    "https://kingpole.xyz",
+    "https://www.kingpole.xyz",
 ]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://kingpole.xyz",
+    "https://www.kingpole.xyz",
+]
+
+# Nginx terminates HTTPS and forwards the original scheme to Gunicorn.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')

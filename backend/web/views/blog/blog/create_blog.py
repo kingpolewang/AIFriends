@@ -1,10 +1,10 @@
 #创建blog post
+from django.db import transaction
 from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from web.models import blog
 from web.models.blog import Blog, Tag
 from web.models.user import UserProfile
 
@@ -15,8 +15,8 @@ class CreateBlogView(APIView):
         try:
             user = request.user
             author = UserProfile.objects.get(user=user)
-            title = request.data.get('title','').strip()
-            content = request.data.get('content','').strip()
+            title = str(request.data.get('title') or '').strip()
+            content = str(request.data.get('content') or '').strip()
             cover_photo = request.FILES.get('cover_photo', None)
             tags_name = request.data.getlist('tags')
             if not title:
@@ -27,29 +27,15 @@ class CreateBlogView(APIView):
                 return Response({
                     'result': '内容不能为空'
                 })
-            if not cover_photo:
-                return Response({
-                    'result': '封面不能为空'
-                })
-            blog = Blog.objects.create(
-                author=author,
-                title=title,
-                content=content,
-                cover_photo=cover_photo,
-                create_time=timezone.now(),
-                update_time=timezone.now(),
-            )
-            # 处理标签
-            for name in tags_name:
-                name = name.strip().lower()
-                if name:
-                    tag, _ = Tag.objects.get_or_create(name=name)
-                    blog.tags.add(tag)
+            if cover_photo and (not (cover_photo.content_type or '').startswith('image/') or cover_photo.size > 10 * 1024 * 1024):
+                return Response({'result': '封面必须是图片且不能超过10MB'}, status=400)
+            clean_tags = list(dict.fromkeys(str(name).strip().lower()[:10] for name in tags_name if str(name).strip()))[:8]
+            with transaction.atomic():
+                blog = Blog.objects.create(author=author, title=title[:100], content=content, cover_photo=cover_photo, create_time=timezone.now(), update_time=timezone.now())
+                blog.tags.set([Tag.objects.get_or_create(name=name)[0] for name in clean_tags])
             return Response({
                 'result': 'success',
             })
-        except:
-            return Response({
-                'result':'系统异常，请稍后重试'
-            })
+        except Exception:
+            return Response({'result':'系统异常，请稍后重试'}, status=500)
 

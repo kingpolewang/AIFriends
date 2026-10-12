@@ -25,6 +25,7 @@ class RefreshTokenView(APIView):
                     httponly=True,
                     samesite='Lax',
                     secure=True,
+                    domain=settings.AUTH_COOKIE_DOMAIN,
                     max_age=86400 * 7,
                 )
                 return response

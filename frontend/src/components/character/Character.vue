@@ -1,11 +1,11 @@
 <script setup >
 
 import {useUserStore} from "@/stores/user.js";
-import {ref, useTemplateRef} from "vue";
+import {computed, ref, useTemplateRef} from "vue";
 import api from "@/js/http/api.js";
 import UpdateIcon from "@/components/navbar/icons/UpdateIcon.vue";
 import RemoveIcon from "@/components/navbar/icons/RemoveIcon.vue";
-import {useRouter} from "vue-router";
+import {RouterLink, useRouter} from "vue-router";
 import ChatField from "@/components/character/chat_field/ChatField.vue";
 
 
@@ -14,6 +14,11 @@ const emit=defineEmits(['remove'])
 const isHover = ref(false)
 const user=useUserStore()
 const router=useRouter()
+const authorSpaceRoute = computed(() => {
+  const userId = Number(props.character?.author?.user_id)
+  return Number.isSafeInteger(userId) && userId > 0
+    ? { name: 'user-space-index', params: { user_id: userId } } : null
+})
 
 
 async function handleRemoveFriend(){
@@ -68,13 +73,13 @@ async function openChatField(){
 </script>
 
 <template>
- <div>
+ <div class="character-shell group">
     <div class="avatar cursor-pointer" @mouseover="isHover=true" @mouseout="isHover=false" @click="openChatField">
-      <div class="w-60 h-100 rounded-2xl relative">
-        <img :src="character.background_image" class="transition-transform duration-300" :class="{'scale-120': isHover}" alt="">
-        <div class="absolute left-0 top-50 w-60 h-50 bg-linear-to-t from-black/40 to-transparent"></div>
+      <div class="w-60 h-100 rounded-2xl relative overflow-hidden border border-white/15 shadow-2xl shadow-indigo-950/50 transition-all duration-300 group-hover:border-cyan-300/60 group-hover:shadow-cyan-400/20">
+        <img :src="character.background_image" class="w-full h-full object-cover transition-transform duration-500" :class="{'scale-120': isHover}" alt="">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#050817] via-transparent to-transparent"></div>
 
-        <div v-if="canEdit && character.author.user_id === user.id" class="absolute right-0 top-50">
+        <div v-if="canEdit && authorSpaceRoute && Number(character.author?.user_id) === user.id" class="absolute right-0 top-50">
           <RouterLink :to="{name: 'update-character', params: {character_id: character.id}}" class="btn btn-circle btn-ghost bg-transparent">
             <UpdateIcon />
           </RouterLink>
@@ -92,22 +97,22 @@ async function openChatField(){
             <img :src="character.photo" alt="">
           </div>
         </div>
-        <div class="absolute left-24 right-4 top-58 text-white font-bold line-clamp-1 break-all">
+        <div class="absolute left-24 right-4 top-58 text-white font-bold line-clamp-1 break-all drop-shadow-md">
           {{ character.name }}
         </div>
-        <div class="absolute left-4 right-4 top-72 text-white line-clamp-4 break-all">
+        <div class="absolute left-4 right-4 top-72 text-white/90 line-clamp-4 break-all text-sm leading-6">
           {{ character.profile }}
         </div>
       </div>
     </div>
-    <RouterLink :to="{name: 'user-space-index', params: {user_id: character.author.user_id}}" class="flex items-center mt-4 gap-2 w-60">
+    <component :is="authorSpaceRoute ? RouterLink : 'div'" :to="authorSpaceRoute" class="flex items-center mt-4 gap-2 w-60">
       <div class="avatar">
         <div class="w-7 rounded-full">
-          <img :src="character.author.photo" alt="">
+          <img :src="character.author?.photo" alt="">
         </div>
       </div>
-      <div class="text-sm line-clamp-1 break-all">{{ character.author.username }}</div>
-    </RouterLink>
+      <div class="text-sm line-clamp-1 break-all">{{ character.author?.username || '未知作者' }}</div>
+    </component>
     <!--   :friend="friend" 是 Vue 中动态属性绑定的语法，用于将父组件的数据传递给子组件-->
     <!--  : ：v-bind: 的缩写，表示动态绑定   friend ：子组件接收的 prop 名称  "friend" ：父组件中的数据变量 -->
     <ChatField ref="chat-field-ref" :friend="friend"/>

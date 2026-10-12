@@ -9,11 +9,17 @@ import SpaceIndex from "@/views/user/space/SpaceIndex.vue";
 import ProfileIndex from "@/views/user/profile/ProfileIndex.vue";
 import {useUserStore} from "@/stores/user.js";
 import UpdateCharacter from "@/views/create/character/UpdateCharacter.vue";
+import { ref } from 'vue'
+
+export const routeLoading = ref(false)
+export const routeError = ref('')
 
 
-
+// 静态资源位于 /static/frontend/，但网站页面路由仍然位于域名根路径。
+// 不能直接使用 Vite 的 BASE_URL，否则会把 /user/... 拼成
+// /static/frontend/user/...，生产环境会被静态文件服务器拦截。
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: createWebHistory('/'),
   routes: [
     {
       path: '/',
@@ -97,22 +103,44 @@ const router = createRouter({
     {
       path: '/blog/create',
       name: 'blog-create-index',
-      component: () => import('@/views/blog/BlogCreate.vue')
+      component: () => import('@/views/blog/BlogCreate.vue'),
+      meta: { needLogin: true }
     },
     {
       path: '/blog/manage',
       name: 'blog-manage-index',
-      component: () => import('@/views/blog/BlogManage.vue')
+      component: () => import('@/views/blog/BlogManage.vue'),
+      meta: { needLogin: true }
     },
     {
       path: '/blog/:blog_id',
       name: 'blog-detail',
       component: () => import('@/views/blog/BlogDetail.vue')
     },
+    {
+      path: '/music',
+      name: 'music-index',
+      component: () => import('@/views/music/MusicIndex.vue'),
+      meta: { needLogin: true }
+    },
+    {
+      path: '/multi-agent-chat',
+      name: 'multi-agent-chat',
+      component: () => import('@/views/music/MultiAgentChat3.vue'),
+      meta: { needLogin: true }
+    },
+    {
+      path: '/online-chat',
+      name: 'online-chat',
+      component: () => import('@/views/music/OnlineChat3.vue'),
+      meta: { needLogin: true }
+    },
   ],
 })
 
 router.beforeEach((to, from) => {
+  routeLoading.value = true
+  routeError.value = ''
   const user = useUserStore()
   if (to.meta.needLogin && user.hasPulledUserInfo && !user.isLogin()) {
     return {
@@ -120,6 +148,12 @@ router.beforeEach((to, from) => {
     }
   }
   return true
+})
+router.afterEach(() => { routeLoading.value = false })
+router.onError((error) => {
+  console.error('路由加载失败', error)
+  routeLoading.value = false
+  routeError.value = '页面加载失败，请重试'
 })
 
 export default router

@@ -1,13 +1,20 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick } from "vue"
+import { ref, onMounted, onBeforeUnmount, nextTick, useTemplateRef } from "vue"
 import api from "@/js/http/api.js"
 import Vditor from "vditor"
 import "vditor/dist/index.css"
+import { useUserStore } from "@/stores/user.js"
 
 const blogs = ref([])
+const user = useUserStore()
 const itemsCount = ref(0)
 const editingId = ref(null)
 const submitting = ref(false)
+const loading = ref(false)
+const editingLoading = ref(false)
+const errorMessage = ref('')
+const sentinelRef = useTemplateRef('sentinel-ref')
+let observer = null
 
 const editTitle = ref("")
 const editContent = ref("")
@@ -16,6 +23,11 @@ const editCover = ref(null)
 const editCoverUrl = ref("")
 
 let vditor = null   // 只维护一个实例
+const renderTerminalBlock = (element, editor) => {
+  const code = element.querySelector('code')
+  if (code) code.classList.replace('language-tmux', 'language-bash')
+  Vditor.highlightRender({ enable: true, lineNumber: true, style: 'github-dark' }, element, editor.options.cdn)
+}
 
 function handleSelectFile(e) {
   const file = e.target.files[0]
@@ -31,22 +43,37 @@ function handleSelectFile(e) {
 
 
 async function loadMore() {
-  const res = await api.get("api/blog/my_list/", {
-    params: { items_count: itemsCount.value },
-  })
-  if (res.data.result === "success") {
-    blogs.value.push(...res.data.blogs)
-    itemsCount.value += res.data.blogs.length
-  }
+  if (loading.value) return
+  loading.value = true
+  try {
+    const res = await api.get('/api/blog/my_list/', { params: { items_count: itemsCount.value, page_size: 6 } })
+    if (res.data.result === 'success') {
+      blogs.value.push(...res.data.blogs)
+      itemsCount.value += res.data.blogs.length
+    } else errorMessage.value = res.data.result
+  } catch { errorMessage.value = '博客加载失败，请稍后重试' }
+  finally { loading.value = false }
 }
 
 // 🚀 进入编辑
 async function startEdit(blog) {
+  editingLoading.value = true
+  let detail
+  try {
+    const res = await api.get(`/api/blog/detail/${blog.id}/`)
+    if (res.data.result !== 'success') throw new Error(res.data.result)
+    detail = res.data.blog
+  } catch (error) {
+    errorMessage.value = error?.response?.data?.result || error.message || '读取博客失败'
+    editingLoading.value = false
+    return
+  }
   editingId.value = blog.id
-  editTitle.value = blog.title
-  editContent.value = blog.content
-  editTags.value = blog.tags.join(",")
-  editCoverUrl.value = blog.cover_photo
+  editTitle.value = detail.title
+  editContent.value = detail.content
+  editTags.value = detail.tags.join(",")
+  editCover.value = null
+  editCoverUrl.value = detail.cover_photo
 
   // 等 DOM 渲染出来
   await nextTick()
@@ -58,6 +85,16 @@ async function startEdit(blog) {
   vditor = new Vditor(`vditor-${blog.id}`, {
     height: 400,
     mode: "sv",
+    preview: {
+      hljs: { enable: true, lineNumber: true, style: 'github-dark' },
+      markdown: { toc: true, mathBlockPreview: true, codeBlockPreview: true, footnotes: true },
+      math: { engine: 'KaTeX', inlineDigit: false },
+    },
+    customRenders: [
+      { language: 'tmux', render: renderTerminalBlock },
+      { language: 'terminal', render: renderTerminalBlock },
+      { language: 'shell-session', render: renderTerminalBlock },
+    ],
     placeholder: "编辑你的博客内容...",
 
     after: () => {
@@ -69,24 +106,28 @@ async function startEdit(blog) {
     },
 
     upload: {
-      url: "/api/upload/image/",
+      url: "/api/blog/upload-image/",
       fieldName: "file",
       headers: {
-        Authorization: "Bearer " + localStorage.getItem("token"),
+        Authorization: "Bearer " + user.accessToken,
       },
     },
   })
+  editingLoading.value = false
+}
+function cancelEdit() {
+  editingId.value = null
+  editCover.value = null
+  vditor?.destroy()
+  vditor = null
 }
 async function remove(id) {
-  const res = await api.post("api/blog/remove/", {
-    blog_id: id,
-  })
-
-  if (res.data.result === "success") {
-    blogs.value = blogs.value.filter(b => b.id !== id)
-  } else {
-    alert(res.data.result)
-  }
+  if (!confirm('确定删除这篇博客吗？删除后无法恢复。')) return
+  try {
+    const res = await api.post('/api/blog/remove/', { blog_id: id })
+    if (res.data.result === 'success') blogs.value = blogs.value.filter(b => b.id !== id)
+    else errorMessage.value = res.data.result || '删除失败'
+  } catch (error) { errorMessage.value = error?.response?.data?.result || '删除失败，请稍后重试' }
 }
 
 // 🚀 提交
@@ -106,9 +147,9 @@ async function submitEdit(id) {
 
   if (editCover.value) formData.append("cover_photo", editCover.value)
 
-  const res = await api.post("api/blog/update/", formData)
-
-  if (res.data.result === "success") {
+  try {
+    const res = await api.post('/api/blog/update/', formData)
+    if (res.data.result === "success") {
     const index = blogs.value.findIndex((b) => b.id === id)
 
     blogs.value[index] = {
@@ -118,20 +159,28 @@ async function submitEdit(id) {
       tags: editTags.value.split(",").map(t => t.trim()).filter(Boolean),
       cover_photo: res.data.cover_photo,  // 用后端真实url
     }
-    editingId.value = null
-    vditor?.destroy()
+      cancelEdit()
+    } else errorMessage.value = res.data.result || '保存失败'
+  } catch (error) {
+    errorMessage.value = error?.response?.data?.result || '保存失败，请稍后重试'
+  } finally {
+    submitting.value = false
   }
-
-  submitting.value = false
 }
 
 onMounted(loadMore)
-onBeforeUnmount(() => vditor?.destroy())
+onMounted(() => {
+  observer = new IntersectionObserver(entries => { if (entries[0]?.isIntersecting) loadMore() }, { rootMargin: '240px' })
+  if (sentinelRef.value) observer.observe(sentinelRef.value)
+})
+onBeforeUnmount(() => { vditor?.destroy(); observer?.disconnect() })
 </script>
 
 <template>
-  <div class="page-container">
-    <h1 class="text-3xl font-bold mb-10 handwritten-content">管理我的博客</h1>
+  <div class="page-container blog-editor">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-8"><div><h1 class="text-3xl font-bold handwritten-content">管理我的博客</h1><p class="opacity-60 mt-2">点击编辑后加载全文，列表只传输摘要，编辑更轻快。</p></div><span class="badge badge-primary">{{ blogs.length }} 篇</span></div>
+    <div v-if="errorMessage" class="glass-card p-4 mb-5 text-error">{{ errorMessage }}</div>
+    <div v-if="editingLoading" class="glass-card p-5 mb-5 flex items-center gap-3"><span class="loading loading-spinner text-primary"></span>正在读取文章内容...</div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
       <div v-for="blog in blogs" :key="blog.id" class="glass-card flex flex-col overflow-hidden">
 
@@ -151,7 +200,7 @@ onBeforeUnmount(() => vditor?.destroy())
             class="input input-bordered w-full handwritten-content"
           />
           <div class="flex justify-end gap-2">
-            <button class="btn btn-ghost btn-sm" @click="editingId = null">取消</button>
+            <button class="btn btn-ghost btn-sm" @click="cancelEdit">取消</button>
             <button class="btn btn-primary btn-sm" @click="submitEdit(blog.id)" :disabled="submitting">保存</button>
           </div>
         </div>
@@ -160,7 +209,7 @@ onBeforeUnmount(() => vditor?.destroy())
           <img v-if="blog.cover_photo" :src="blog.cover_photo" class="h-48 w-full object-cover" />
           <div class="p-6 flex-1 flex flex-col">
             <h2 class="text-xl font-bold mb-2 handwritten-content">{{ blog.title }}</h2>
-            <p class="line-clamp-3 text-sm opacity-80 mb-4 flex-1 handwritten-content">{{ blog.content }}</p>
+            <p class="line-clamp-3 text-sm opacity-80 mb-4 flex-1 handwritten-content">{{ blog.excerpt }}</p>
             <div class="flex flex-wrap gap-2 mb-4">
               <span
                 v-for="tag in blog.tags"
@@ -178,6 +227,6 @@ onBeforeUnmount(() => vditor?.destroy())
         </div>
       </div>
     </div>
-    <div ref="sentinel-ref" class="h-10"></div>
+    <div ref="sentinel-ref" class="h-10 flex justify-center"><span v-if="loading" class="loading loading-dots text-primary"></span></div>
   </div>
 </template>

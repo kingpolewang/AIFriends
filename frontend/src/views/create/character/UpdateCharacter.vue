@@ -87,12 +87,12 @@ async function handleUpdate() {
       const res = await api.post('/api/create/character/update/', formData)
       const data = res.data
       if (data.result === 'success') {
-        await router.push({
+        await router.push(user.isLogin() ? {
           name: 'user-space-index',
           params: {
             user_id: user.id,
           }
-        })
+        } : { name: 'homepage-index' })
       } else {
         errorMessage.value = data.result
       }

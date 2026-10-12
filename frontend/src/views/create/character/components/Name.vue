@@ -20,7 +20,7 @@ defineExpose({
     <label class="label text-base">
       名字
     </label>
-    <input v-model="myName" type="text" class="input w-108">
+    <input v-model="myName" type="text" maxlength="50" class="input w-full" placeholder="例如：晴空、森林旅人">
   </fieldset>
 </template>
 

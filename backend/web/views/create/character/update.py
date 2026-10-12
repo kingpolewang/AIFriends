@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from web.models.character import Character, Voice
-from web.views.utils.photo import remove_old_photo
+from web.views.utils.photo import delete_stored_file, file_snapshot
 
 
 class UpdateCharacterView(APIView):
@@ -32,11 +32,11 @@ class UpdateCharacterView(APIView):
                 return Response({
                     'result':'角色介绍不能为空'
                 })
+            old_photo_name, old_photo_storage = file_snapshot(character.photo) if photo else (None, None)
+            old_background_name, old_background_storage = file_snapshot(character.background_image) if background_image else (None, None)
             if photo:
-                remove_old_photo(character.photo)
                 character.photo = photo
             if background_image:
-                remove_old_photo(character.background_image)
                 character.background_image = background_image
 
             voice=Voice.objects.get(id=voice_id)
@@ -46,6 +46,22 @@ class UpdateCharacterView(APIView):
             character.profile = profile
             character.update_time = now()
             character.save()
+            if photo:
+                delete_stored_file(
+                    old_photo_name,
+                    storage=old_photo_storage,
+                    model=Character,
+                    field_name='photo',
+                    instance=character,
+                )
+            if background_image:
+                delete_stored_file(
+                    old_background_name,
+                    storage=old_background_storage,
+                    model=Character,
+                    field_name='background_image',
+                    instance=character,
+                )
             return Response({
                 'result':'success'
             })

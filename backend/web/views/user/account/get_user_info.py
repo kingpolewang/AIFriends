@@ -1,4 +1,4 @@
-from os import access
+import logging
 
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,20 +8,29 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from web.models.user import UserProfile
 
 
+logger = logging.getLogger(__name__)
+
+
 class GetUserInfoView(APIView):
     permission_classes = [IsAuthenticated]
     def get(self, request):
         try:
             user = request.user
-            user_profile = UserProfile.objects.get(user=user)
+            user_profile, _ = UserProfile.objects.get_or_create(user=user)
             return Response({
                 'result': 'success',
                 'user_id': user.id,
                 'username': user.username,
-                'photo': user_profile.photo.url,
+                'photo': user_profile.photo.url if getattr(user_profile.photo, 'name', None) else None,
                 'profile': user_profile.profile,
+                'theme_style': user_profile.theme_style,
+                'font_family': user_profile.font_family,
+                'background_opacity': user_profile.background_opacity,
+                'background_image': user_profile.background_image.url if user_profile.background_image else None,
+                'can_configure_multi_agent': user_profile.can_configure_multi_agent or user.is_staff,
             })
-        except:
+        except Exception:
+            logger.exception('获取用户信息接口异常')
             return Response({
                 'result': '系统异常，请稍后重试'
             })
