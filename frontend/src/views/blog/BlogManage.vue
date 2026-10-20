@@ -21,6 +21,7 @@ const editContent = ref("")
 const editTags = ref("")
 const editCover = ref(null)
 const editCoverUrl = ref("")
+const editPublic = ref(true), visibilitySaving = ref(null)
 
 let vditor = null   // 只维护一个实例
 const renderTerminalBlock = (element, editor) => {
@@ -71,6 +72,7 @@ async function startEdit(blog) {
   editingId.value = blog.id
   editTitle.value = detail.title
   editContent.value = detail.content
+  editPublic.value = detail.is_public !== false
   editTags.value = detail.tags.join(",")
   editCover.value = null
   editCoverUrl.value = detail.cover_photo
@@ -140,6 +142,7 @@ async function submitEdit(id) {
   formData.append("blog_id", id)
   formData.append("title", editTitle.value)
   formData.append("content", markdown)
+  formData.append('is_public', String(editPublic.value))
 
   editTags.value.split(",").forEach((t) => {
     if (t.trim()) formData.append("tags", t.trim())
@@ -158,6 +161,7 @@ async function submitEdit(id) {
       content: markdown,
       tags: editTags.value.split(",").map(t => t.trim()).filter(Boolean),
       cover_photo: res.data.cover_photo,  // 用后端真实url
+      is_public: res.data.is_public,
     }
       cancelEdit()
     } else errorMessage.value = res.data.result || '保存失败'
@@ -168,6 +172,16 @@ async function submitEdit(id) {
   }
 }
 
+async function toggleVisibility(blog) {
+  if (visibilitySaving.value !== null) return
+  visibilitySaving.value = blog.id
+  try {
+    const { data } = await api.post('/api/blog/visibility/', { blog_id: blog.id, is_public: blog.is_public === false })
+    if (data.result !== 'success') throw new Error(data.result)
+    blog.is_public = data.is_public
+  } catch (problem) { errorMessage.value = problem?.response?.data?.result || problem.message || '可见范围更新失败' }
+  finally { visibilitySaving.value = null }
+}
 onMounted(loadMore)
 onMounted(() => {
   observer = new IntersectionObserver(entries => { if (entries[0]?.isIntersecting) loadMore() }, { rootMargin: '240px' })
@@ -193,6 +207,7 @@ onBeforeUnmount(() => { vditor?.destroy(); observer?.disconnect() })
             <input type="file" class="hidden" accept="image/*" @change="handleSelectFile" />
           </label>
           <input v-model="editTitle" class="input input-bordered w-full handwritten-content font-bold" />
+          <label class="block text-sm">文章可见范围<select v-model="editPublic" class="select select-bordered w-full mt-2"><option :value="true">公开展示 · 进入博客大厅</option><option :value="false">仅自己可见 · 不进入大厅</option></select></label><p v-if="!editPublic" class="text-xs opacity-70">正文仅你和管理员可见；已分享的图片直链不会随文章权限收回。</p>
           <div :id="`vditor-${blog.id}`" class="w-full"></div>
           <input
             v-model="editTags"
@@ -209,6 +224,7 @@ onBeforeUnmount(() => { vditor?.destroy(); observer?.disconnect() })
           <img v-if="blog.cover_photo" :src="blog.cover_photo" class="h-48 w-full object-cover" />
           <div class="p-6 flex-1 flex flex-col">
             <h2 class="text-xl font-bold mb-2 handwritten-content">{{ blog.title }}</h2>
+            <span class="blog-visibility-badge">{{ blog.is_public === false ? '🔒 仅自己可见' : '公开 · 博客大厅可见' }}</span>
             <p class="line-clamp-3 text-sm opacity-80 mb-4 flex-1 handwritten-content">{{ blog.excerpt }}</p>
             <div class="flex flex-wrap gap-2 mb-4">
               <span
@@ -220,6 +236,7 @@ onBeforeUnmount(() => { vditor?.destroy(); observer?.disconnect() })
               </span>
             </div>
             <div class="flex gap-2 justify-end mt-4">
+              <button class="btn btn-ghost btn-sm" :disabled="visibilitySaving !== null" @click="toggleVisibility(blog)">{{ visibilitySaving === blog.id ? '更新中…' : blog.is_public === false ? '设为公开' : '设为私密' }}</button>
               <button class="btn btn-outline btn-primary btn-sm" @click="startEdit(blog)">编辑</button>
               <button class="btn btn-outline btn-error btn-sm" @click="remove(blog.id)">删除</button>
             </div>
@@ -230,3 +247,7 @@ onBeforeUnmount(() => { vditor?.destroy(); observer?.disconnect() })
     <div ref="sentinel-ref" class="h-10 flex justify-center"><span v-if="loading" class="loading loading-dots text-primary"></span></div>
   </div>
 </template>
+
+<style scoped>
+.blog-visibility-badge { align-self: flex-start; color: var(--ui-text); background: var(--ui-control); border: 1px solid var(--ui-border); border-radius: .4rem; padding: .2rem .5rem; margin-bottom: .8rem; font-size: .7rem; }
+</style>

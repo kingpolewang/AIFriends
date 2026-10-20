@@ -17,7 +17,7 @@ class GetAllBlogsView(APIView):
             items_count = max(0, int(request.GET.get('items_count', 0)))
             page_size = min(12, max(1, int(request.GET.get('page_size', 6))))
             query = request.GET.get('q', '').strip()[:80]
-            blogs_query = Blog.objects.all()
+            blogs_query = Blog.objects.filter(is_public=True)
             if query:
                 blogs_query = blogs_query.filter(Q(title__icontains=query) | Q(content__icontains=query) | Q(tags__name__icontains=query)).distinct()
             blogs_raw = blogs_query.select_related('author__user')\

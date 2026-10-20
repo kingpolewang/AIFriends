@@ -24,6 +24,7 @@ class GetMyListView(APIView):
                 blogs.append({
                     'id': blog.id,
                     'title': blog.title,
+                    'is_public': blog.is_public,
                     'excerpt': blog.content[:220],
                     'cover_photo': blog.cover_photo.url if blog.cover_photo else None,
                     'tags': [tag.name for tag in blog.tags.all()],

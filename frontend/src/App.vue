@@ -85,7 +85,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', showClickEffec
     <div v-if="routeLoading" class="route-loading-bar"></div>
     <div class="site-content">
       <NavBar>
-        <div class="min-h-[calc(100vh-64px)] overflow-x-hidden">
+        <div class="min-h-[calc(100vh-64px)] overflow-x-clip">
           <RouterView v-slot="{ Component, route: viewRoute }">
             <transition name="fade" mode="out-in">
               <Suspense timeout="0">

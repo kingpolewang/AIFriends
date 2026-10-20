@@ -224,7 +224,7 @@ export const useMusicStore = defineStore('music', () => {
     if (session === roomSession && listeningRoom.value) pollTimer = window.setTimeout(() => void pollRoom(session), Math.min(10000, 2500 * (pollFailures + 1)))
   }
   async function enterRoom(state) {
-    if (listeningRoom.value) await leaveRoom()
+    if (listeningRoom.value) void leaveRoom()
     player?.pause()
     const session = ++roomSession
     listeningRoom.value = { ...state, queue: [] }
@@ -234,18 +234,23 @@ export const useMusicStore = defineStore('music', () => {
     localStorage.setItem('music-listening-room', state.id)
   }
   async function joinRoom(roomId) {
+    if (listeningRoom.value?.id === Number(roomId)) return true
     ensurePlayer()
     roomError.value = ''
+    const account = user.id
     try {
       const { data } = await api.post(`/api/music/rooms/${roomId}/join/`, {}, { timeout: 8000 })
+      if (user.id !== account || !user.isLogin()) return false
       await enterRoom(data.state)
       return true
     } catch (error) { roomError.value = error?.response?.data?.result || '加入房间失败，请稍后重试'; return false }
   }
   async function createRoom(name) {
     roomError.value = ''
+    const account = user.id
     try {
       const { data } = await api.post('/api/music/rooms/', { name }, { timeout: 8000 })
+      if (user.id !== account || !user.isLogin()) return false
       await enterRoom(data.state)
       return true
     } catch (error) { roomError.value = error?.response?.data?.result || '创建房间失败，请稍后重试'; return false }
@@ -282,6 +287,7 @@ export const useMusicStore = defineStore('music', () => {
     } finally { if (session === roomSession) roomBusy.value = false }
   }
   const enqueueSong = (song) => roomControl('enqueue', { song_id: song.id, request_id: crypto.randomUUID() })
+  const enqueuePlaylist = (songs) => roomControl('enqueue', { song_ids: songs.map(song => song.id), request_id: crypto.randomUUID() })
   const selectEntry = (id) => roomControl('select', { entry_id: id })
   const removeEntry = (id) => roomControl('remove', { entry_id: id })
   const playQueueItem = (position) => listeningRoom.value ? selectEntry(listeningRoom.value.queue[position].id) : playLocal(queue.value[position], queue.value)
@@ -299,5 +305,5 @@ export const useMusicStore = defineStore('music', () => {
   return { current, queue, queuePosition, isPlaying, progress, duration, playerError, volume, showDetails, showQueue,
     playbackMode, modeInfo, listeningRoom, roomBusy, roomError, syncStatus, PLAYBACK_MODES,
     mediaUrl, formatTime, play, toggle, pause, next, previous, seek, setVolume, clear, toggleDetails,
-    setPlaybackMode, cycleMode, playQueueItem, joinRoom, createRoom, leaveRoom, enqueueSong, selectEntry, removeEntry }
+    setPlaybackMode, cycleMode, playQueueItem, joinRoom, createRoom, leaveRoom, enqueueSong, enqueuePlaylist, selectEntry, removeEntry }
 })

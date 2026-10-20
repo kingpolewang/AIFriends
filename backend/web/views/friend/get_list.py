@@ -9,10 +9,10 @@ class GetListFriendView(APIView):
     permission_classes = (IsAuthenticated,)
     def get(self, request):
         try:
-            items_count = int(request.query_params.get('items_count',0))
+            items_count = max(0, int(request.query_params.get('items_count',0)))
             friends_raw = Friend.objects.filter(
                 me__user=request.user,
-            ).order_by('-update_time')[items_count : items_count+20]
+            ).select_related('character__author__user').order_by('-update_time', '-id')[items_count : items_count+20]
             friends = []
             for friend in friends_raw:
                 character = friend.character
@@ -23,12 +23,12 @@ class GetListFriendView(APIView):
                         'id': character.id,
                         'name': character.name,
                         'profile': character.profile,
-                        'photo': character.photo.url,
-                        'background_image': character.background_image.url,
+                        'photo': character.photo.url if character.photo else '',
+                        'background_image': character.background_image.url if character.background_image else '',
                         'author':{
                             'user_id':author.user_id,
                             'username':author.user.username,
-                            'photo':author.photo.url,
+                            'photo':author.photo.url if author.photo else '',
                         }
                     },
                 })
@@ -36,6 +36,8 @@ class GetListFriendView(APIView):
                 'result': 'success',
                 'friends': friends
             })
+        except (TypeError, ValueError):
+            return Response({'result': '分页参数无效'}, status=400)
         except:
             return Response({
                 'result': '系统异常，请稍后重试',

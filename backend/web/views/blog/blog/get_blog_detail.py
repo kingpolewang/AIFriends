@@ -4,15 +4,21 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from web.models.blog import Blog
+from web.services.blog_visibility import visible_blogs
 
 
 logger = logging.getLogger(__name__)
 
 # api/blog/detail/<int:blog_id>/
 class GetBlogDetailView(APIView):
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        response['Cache-Control'] = 'private, no-store'
+        return response
+
     def get(self, request,blog_id):
         try:
-            blog = Blog.objects.select_related('author__user').prefetch_related('tags').get(id=blog_id)
+            blog = visible_blogs(request.user).select_related('author__user').prefetch_related('tags').get(id=blog_id)
             author = blog.author
             return Response({
                 'result': 'success',
@@ -20,8 +26,7 @@ class GetBlogDetailView(APIView):
                     'id':blog.id,
                     'title':blog.title,
                     'content': blog.content,
-                    'create_time': blog.create_time.isoformat(),
-                    'update_time': blog.update_time.isoformat(),
+                    'is_public': blog.is_public,
                     'create_time': blog.create_time.isoformat(),
                     'update_time': blog.update_time.isoformat(),
                     'cover_photo': blog.cover_photo.url if getattr(blog.cover_photo, 'name', None) else None,

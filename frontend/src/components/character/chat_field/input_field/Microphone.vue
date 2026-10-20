@@ -6,8 +6,10 @@ import api from "@/js/http/api.js";
 import CONFIG_API from "@/js/config/config.js";
 
 //接受来自父组件的
-const emit =defineEmits(['close','send','stop'])
+const emit =defineEmits(['close','send','stop','error'])
 const isSpeaking=ref(false)
+const recognizing = ref(false)
+let disposed = false, recognitionRequest = null
 
 
 //引入语音
@@ -37,9 +39,10 @@ const startRecording = async () => {
       redemptionFrames: 5,
     });
 
+    if (disposed) { await vadInstance.destroy(); vadInstance = null; return }
     await vadInstance.start();
   } catch (e) {
-    console.error("VAD 初始化失败:", e);
+    if (!disposed) emit('error', '麦克风暂不可用，请检查录音权限或切换键盘输入')
   }
 };
 // 将 Float32 转 PCM 16-bit
@@ -53,19 +56,21 @@ const float32ToInt16 = (float32Array) => {
 };
 
 const sendToBackend = async (arrayBuffer) => {
+  if (disposed) return
+  recognitionRequest?.abort(); recognitionRequest = new AbortController(); recognizing.value = true
   // 将音频发送到后端
   const blob = new Blob([arrayBuffer],{type:"audio/pcm"})
   const formData=new FormData()
   formData.append("audio",blob,"voice.pcm")
   try{
-    const res=await api.post('/api/friend/message/asr/asr/',formData)
+    const res=await api.post('/api/friend/message/asr/asr/',formData, { signal: recognitionRequest.signal, timeout: 30000 })
     const data=res.data
-    if (data.result === 'success'){
+    if (!disposed && data.result === 'success'){
       emit('send',null,data.text)
-    }
+    } else if (!disposed) emit('error', data.result || '语音识别失败，请重试')
   }catch (err){
-    console.log(err)
-  }
+    if (!disposed && err.code !== 'ERR_CANCELED') emit('error', '语音识别失败，请重试或使用键盘输入')
+  } finally { if (!disposed) recognizing.value = false }
 };
 
 onMounted(() => {
@@ -73,6 +78,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  disposed = true; recognitionRequest?.abort()
   if (vadInstance) {
     vadInstance.destroy()
     vadInstance = null
@@ -82,7 +88,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="absolute bottom-4 left-2 h-12 w-86 flex items-center bg-black/30 backdrop-blur-sm rounded-2xl">
+  <div class="friend-microphone">
     <div v-if="isSpeaking" class="flex items-center justify-center gap-1 h-6 flex-1">
       <div
         v-for="i in 32" :key="i"
@@ -91,16 +97,17 @@ onBeforeUnmount(() => {
 
       </div>
     </div>
-    <div v-else class="text-white/50 w-full text-center">
-      语音输入
+    <div v-else class="w-full text-center">
+      {{ recognizing ? '正在识别语音…' : '正在聆听，说出你想说的话' }}
     </div>
-    <div @click="emit('close')" class="absolute right-2 w-8 h-8 flex justify-center items-center cursor-pointer">
+    <button type="button" aria-label="切换到键盘输入" @click="emit('close')" class="w-8 h-8 flex justify-center items-center cursor-pointer">
       <KeyBoardIcon/>
-    </div>
+    </button>
   </div>
 </template>
 
 <style scoped>
+.friend-microphone { display: flex; align-items: center; min-height: 90px; padding: 1rem; color: var(--ui-text); background: var(--ui-control); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm, .7rem); font-size: .8rem; }
 .animate-wave {
   height: 4px;
   animation: wave-animation 0.6s ease-in-out infinite alternate;

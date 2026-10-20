@@ -10,7 +10,7 @@ class GetHistoryView(APIView):
     permission_classes = (IsAuthenticated,)
     def get(self, request):
         try:
-            last_message_id = int(request.query_params.get('last_message_id'))
+            last_message_id = max(0, int(request.query_params.get('last_message_id', 0)))
             friend_id = request.query_params.get('friend_id')
             queryset = Message.objects.filter(friend_id=friend_id,friend__me__user=request.user)
             if last_message_id >0:
@@ -22,11 +22,15 @@ class GetHistoryView(APIView):
                     'id': m.id,
                     'user_message': m.user_message,
                     'output': m.output,
+                    'created_at': m.create_time.isoformat(),
                 })
             return Response({
                 'result': 'success',
                 'messages': messages,
+                'has_more': len(messages) == 20,
             })
+        except (TypeError, ValueError):
+            return Response({'result': '分页参数无效'}, status=400)
         except Exception as e:
             print(e)
             return Response({

@@ -20,6 +20,9 @@ class ListeningRoom(models.Model):
     position = models.FloatField(default=0)
     position_updated_at = models.DateTimeField(default=now)
     revision = models.PositiveIntegerField(default=1)
+    shuffle_pool = models.JSONField(default=list, blank=True)
+    playback_history = models.JSONField(default=list, blank=True)
+    history_index = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(default=now)
     updated_at = models.DateTimeField(default=now)
 

@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser
 
 from web.models.blog import Blog, Tag
+from web.services.blog_visibility import parse_is_public
 from web.views.utils.photo import delete_stored_file, file_snapshot
 
 
@@ -21,6 +22,7 @@ class UpdateBlogView(APIView):
             tag_names = request.data.getlist('tags')
             cover_photo = request.FILES.get('cover_photo', None)
             blog = Blog.objects.get(id=blog_id, author__user=request.user)
+            is_public = parse_is_public(request.data.get('is_public', blog.is_public))
             if not title:
                 return Response({'result': '标题不能为空'})
             if not content:
@@ -34,6 +36,7 @@ class UpdateBlogView(APIView):
             with transaction.atomic():
                 blog.title = title[:100]
                 blog.content = content
+                blog.is_public = is_public
                 blog.update_time = timezone.now()
                 blog.save()
                 blog.tags.set([Tag.objects.get_or_create(name=name)[0] for name in clean_tags])
@@ -48,6 +51,7 @@ class UpdateBlogView(APIView):
             return Response({
                 'result': 'success',
                 'cover_photo': blog.cover_photo.url if blog.cover_photo else '',
+                'is_public': blog.is_public,
             })
 
 

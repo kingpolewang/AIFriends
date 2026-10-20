@@ -5,6 +5,7 @@ from web.views.blog.blog.get_blog_detail import GetBlogDetailView
 from web.views.blog.blog.get_my_list import GetMyListView
 from web.views.blog.blog.remove_blog import RemoveBlogView
 from web.views.blog.blog.update_blog import UpdateBlogView
+from web.views.blog.blog.visibility import BlogVisibilityView
 from web.views.blog.get_all_blog import GetAllBlogsView
 from web.views.create.character.create import CreateCharacterView
 from web.views.create.character.get_list import GetListCharacterView
@@ -30,7 +31,7 @@ from web.views.user.profile.update import UpdateProfileView
 from web.views.music import PlaylistDetailView, PlaylistListView, PlaylistSongsView, SongDetailView, SongListView, SongPlayView
 from web.views.listening import ListeningRoomListView, ListeningRoomDetailView, ListeningRoomJoinView, ListeningRoomControlView
 from web.views.blog.upload_image import BlogImageUploadView
-from web.views.multi_agent import MultiAgentRoomListView, MultiAgentRoomDetailView, MultiAgentMessageView
+from web.views.multi_agent import MultiAgentRoomListView, MultiAgentRoomDetailView, MultiAgentMessageView, MultiAgentConnectionTestView, MultiAgentRunControlView
 from web.views.chat_room import ChatRoomListView, ChatRoomDetailView, ChatRoomJoinView, ChatRoomMessagesView
 
 urlpatterns = [
@@ -67,6 +68,7 @@ urlpatterns = [
     path('api/blog/upload-image/', BlogImageUploadView.as_view()),
     path('api/blog/my_list/',GetMyListView.as_view()),
     path('api/blog/update/',UpdateBlogView.as_view()),
+    path('api/blog/visibility/', BlogVisibilityView.as_view()),
     path('api/blog/remove/',RemoveBlogView.as_view()),
     path('api/blog/list/',GetAllBlogsView.as_view()),
     path("api/blog/detail/<int:blog_id>/", GetBlogDetailView.as_view()),
@@ -83,8 +85,10 @@ urlpatterns = [
     path('api/music/rooms/<int:room_id>/join/', ListeningRoomJoinView.as_view()),
     path('api/music/rooms/<int:room_id>/control/', ListeningRoomControlView.as_view()),
     path('api/multi-agent/rooms/', MultiAgentRoomListView.as_view()),
+    path('api/multi-agent/test-connection/', MultiAgentConnectionTestView.as_view()),
     path('api/multi-agent/rooms/<int:room_id>/', MultiAgentRoomDetailView.as_view()),
     path('api/multi-agent/rooms/<int:room_id>/messages/', MultiAgentMessageView.as_view()),
+    path('api/multi-agent/rooms/<int:room_id>/control/', MultiAgentRunControlView.as_view()),
     path('api/chat/rooms/', ChatRoomListView.as_view()),
     path('api/chat/rooms/<int:room_id>/join/', ChatRoomJoinView.as_view()),
     path('api/chat/rooms/<int:room_id>/', ChatRoomDetailView.as_view()),

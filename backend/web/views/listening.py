@@ -10,7 +10,7 @@ import uuid
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Q, F
 from django.shortcuts import get_object_or_404
 from django.utils.timezone import now
 from rest_framework.permissions import IsAuthenticated
@@ -55,8 +55,30 @@ def _select(room, entries, direction=1, ended=False):
     index = next((i for i, entry in enumerate(entries) if entry.id == room.current_entry_id), -1)
     if ended and room.mode == 'repeat-one' and index >= 0:
         target = index
-    elif room.mode == 'shuffle' and len(entries) > 1:
-        target = random.choice([i for i in range(len(entries)) if i != index])
+    elif room.mode == 'shuffle':
+        ids = [entry.id for entry in entries]
+        if not room.playback_history or room.playback_history[min(room.history_index, len(room.playback_history) - 1)] != room.current_entry_id:
+            room.playback_history = [room.current_entry_id] if room.current_entry_id in ids else []
+            room.history_index = max(0, len(room.playback_history) - 1)
+        if direction < 0 and room.playback_history:
+            room.history_index = max(0, room.history_index - 1)
+            chosen = room.playback_history[room.history_index]
+            if chosen not in ids:
+                chosen = room.current_entry_id
+        elif room.history_index + 1 < len(room.playback_history):
+            room.history_index += 1
+            chosen = room.playback_history[room.history_index]
+            if chosen not in ids:
+                chosen = ids[0]
+        else:
+            room.shuffle_pool = [item for item in room.shuffle_pool if item in ids and item != room.current_entry_id]
+            if not room.shuffle_pool:
+                room.shuffle_pool = [item for item in ids if item != room.current_entry_id]
+                random.shuffle(room.shuffle_pool)
+            chosen = room.shuffle_pool.pop() if room.shuffle_pool else ids[0]
+            room.playback_history = (room.playback_history + [chosen])[-500:]
+            room.history_index = len(room.playback_history) - 1
+        target = ids.index(chosen)
     elif room.mode == 'sequence' and index + direction >= len(entries):
         room.position = float(room.current_entry.song.duration) if room.current_entry else 0
         room.is_playing = False
@@ -73,6 +95,10 @@ def _advance_elapsed(room, at):
     """Advance even when nobody has the music page open or a tab is suspended."""
     if not room.is_playing:
         return False
+    if room.current_entry_id:
+        length = room.current_entry.song.duration
+        if not length or _position(room, at) < length:
+            return False
     entries = _entries(room)
     if not room.current_entry_id or not any(e.id == room.current_entry_id for e in entries):
         _select(room, entries)
@@ -105,7 +131,7 @@ def _advance_elapsed(room, at):
 
 
 def _save(room, expected, at):
-    values = {name: getattr(room, name) for name in ('name', 'mode', 'current_entry_id', 'is_playing', 'position', 'position_updated_at')}
+    values = {name: getattr(room, name) for name in ('name', 'mode', 'current_entry_id', 'is_playing', 'position', 'position_updated_at', 'shuffle_pool', 'playback_history', 'history_index')}
     values.update(revision=expected + 1, updated_at=at)
     if ListeningRoom.objects.filter(id=room.id, revision=expected).update(**values) != 1:
         raise RoomConflict()
@@ -140,12 +166,11 @@ def _snapshot(room, full=True, at=None):
 
 def _tick(room_id):
     try:
-        with transaction.atomic():
-            room = _room(room_id)
-            at = now()
-            if _advance_elapsed(room, at):
-                _save(room, room.revision, at)
-            return room
+        room = _room(room_id)
+        at = now()
+        if _advance_elapsed(room, at):
+            _save(room, room.revision, at)
+        return room
     except RoomConflict:
         return _room(room_id)
 
@@ -220,6 +245,13 @@ class ListeningRoomControlView(APIView):
         member = _member(request, room)
         try:
             with transaction.atomic():
+                # Acquire the write lock before reading inside the transaction.
+                # This works with SQLite as well as row locks on PostgreSQL,
+                # and avoids read-to-write lock upgrades between Gunicorn workers.
+                revision = request.data.get('revision')
+                if not isinstance(revision, int) or isinstance(revision, bool) or not ListeningRoom.objects.filter(
+                        id=room_id, revision=revision).update(revision=F('revision')):
+                    raise RoomConflict()
                 room = _room(room_id)
                 expected = room.revision
                 if request.data.get('revision') != expected:
@@ -233,17 +265,29 @@ class ListeningRoomControlView(APIView):
                         return Response({'result': '点歌请求编号无效'}, status=400)
                     if room.entries.filter(request_id=request_id).exists():
                         return Response({'result': 'success', 'state': _snapshot(room)})
-                    if room.entries.count() >= 200:
+                    song_ids = request.data.get('song_ids', [request.data.get('song_id')])
+                    if not isinstance(song_ids, list) or not 1 <= len(song_ids) <= 200:
+                        return Response({'result': '每次须点播1至200首歌曲'}, status=400)
+                    song_ids = [_identifier(item) for item in song_ids]
+                    if room.entries.count() + len(song_ids) > 200:
                         return Response({'result': '房间队列最多200首，请先移除歌曲'}, status=400)
-                    song = get_object_or_404(Song, id=_identifier(request.data.get('song_id')))
-                    entry = ListeningEntry.objects.create(room=room, song=song, requested_by=member.user,
-                                                         request_id=request_id, position=(room.entries.order_by('-position').values_list('position', flat=True).first() or 0) + 1)
-                    if not room.current_entry_id:
-                        room.current_entry = entry
-                        room.position = 0
-                        room.position_updated_at = at
+                    songs = {song.id: song for song in Song.objects.filter(id__in=song_ids)}
+                    if any(song_id not in songs for song_id in song_ids):
+                        return Response({'result': '部分歌曲已被删除，请刷新音乐库'}, status=404)
+                    position = (room.entries.order_by('-position').values_list('position', flat=True).first() or 0) + 1
+                    for index, song_id in enumerate(song_ids):
+                        entry = ListeningEntry.objects.create(room=room, song=songs[song_id], requested_by=member.user,
+                            request_id=request_id if index == 0 else uuid.uuid5(request_id, str(index)), position=position + index)
+                        if not room.current_entry_id:
+                            room.current_entry = entry
+                            room.position = 0
+                            room.position_updated_at = at
                 elif action in ('play', 'pause', 'seek', 'next', 'previous', 'ended', 'select', 'mode', 'remove', 'metadata'):
-                    _advance_elapsed(room, at)
+                    previous_entry = room.current_entry_id
+                    advanced = _advance_elapsed(room, at)
+                    if action == 'ended' and advanced and request.data.get('entry_id') == previous_entry:
+                        _save(room, expected, at)
+                        return Response({'result': 'success', 'state': _snapshot(room)})
                     room.position = _position(room, at)
                     room.position_updated_at = at
                     entries = _entries(room)
@@ -281,10 +325,16 @@ class ListeningRoomControlView(APIView):
                         room.current_entry = get_object_or_404(ListeningEntry, id=_identifier(request.data.get('entry_id')), room=room)
                         room.position = 0
                         room.is_playing = True
+                        room.shuffle_pool = []
+                        room.playback_history = [room.current_entry_id]
+                        room.history_index = 0
                     elif action == 'mode':
                         if request.data.get('mode') not in dict(PLAYBACK_MODES):
                             return Response({'result': '播放模式无效'}, status=400)
                         room.mode = request.data['mode']
+                        room.shuffle_pool = []
+                        room.playback_history = [room.current_entry_id] if room.current_entry_id else []
+                        room.history_index = 0
                     elif action == 'remove':
                         entry = get_object_or_404(ListeningEntry, id=_identifier(request.data.get('entry_id')), room=room)
                         if room.owner.user_id != request.user.id and entry.requested_by_id != member.user_id:
@@ -296,7 +346,11 @@ class ListeningRoomControlView(APIView):
                             room.current_entry = remaining[min(idx, len(remaining) - 1)] if remaining else None
                             room.position = 0
                             room.is_playing = bool(room.current_entry_id) and room.is_playing
+                        removed_id = entry.id
                         entry.delete()
+                        room.shuffle_pool = [item for item in room.shuffle_pool if item != removed_id]
+                        room.playback_history = [room.current_entry_id] if room.current_entry_id else []
+                        room.history_index = 0
                     elif action == 'metadata':
                         try:
                             length = float(request.data.get('duration'))

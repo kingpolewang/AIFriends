@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from web.models.user import UserProfile
+from web.services.multi_agent_permissions import can_use_multi_agent
 
 
 logger = logging.getLogger(__name__)
@@ -27,7 +28,7 @@ class GetUserInfoView(APIView):
                 'font_family': user_profile.font_family,
                 'background_opacity': user_profile.background_opacity,
                 'background_image': user_profile.background_image.url if user_profile.background_image else None,
-                'can_configure_multi_agent': user_profile.can_configure_multi_agent or user.is_staff,
+                'can_configure_multi_agent': can_use_multi_agent(user),
             })
         except Exception:
             logger.exception('获取用户信息接口异常')

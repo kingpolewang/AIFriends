@@ -19,7 +19,7 @@ class Message(models.Model):
     friend = models.ForeignKey(Friend, on_delete=models.CASCADE)
     user_message = models.TextField(max_length=1000)
     input = models.TextField(max_length=20000)
-    output = models.TextField(max_length=1000)
+    output = models.TextField(max_length=20000)
     input_tokens = models.IntegerField(default=0)
     output_tokens = models.IntegerField(default=0)
     #token统计

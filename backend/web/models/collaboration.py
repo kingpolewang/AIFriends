@@ -1,3 +1,5 @@
+import uuid
+from datetime import timedelta
 from django.db import models
 from django.utils.timezone import now
 
@@ -41,6 +43,27 @@ class MultiAgentParticipant(models.Model):
         ordering = ['order_number', 'id']
 
 
+def run_lease_expiry():
+    return now() + timedelta(seconds=120)
+
+
+class MultiAgentRun(models.Model):
+    STATUS_CHOICES = [('running', '讨论中'), ('paused', '已暂停'), ('stopped', '已打断'), ('completed', '已完成')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    room = models.ForeignKey(MultiAgentRoom, on_delete=models.CASCADE, related_name='runs')
+    initiator = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='multi_agent_runs')
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='running')
+    current_speaker = models.CharField(max_length=100, blank=True, default='')
+    created_at = models.DateTimeField(default=now)
+    updated_at = models.DateTimeField(default=now)
+    lease_expires_at = models.DateTimeField(default=run_lease_expiry)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [models.UniqueConstraint(fields=['room'], condition=models.Q(status__in=['running', 'paused']), name='one_active_multi_agent_run')]
+
+
 class MultiAgentMessage(models.Model):
     SPEAKER_CHOICES = [('human', '用户'), ('agent', 'Agent'), ('system', '系统')]
     room = models.ForeignKey(MultiAgentRoom, on_delete=models.CASCADE, related_name='messages')
@@ -49,6 +72,8 @@ class MultiAgentMessage(models.Model):
     speaker_name = models.CharField(max_length=100)
     content = models.TextField(max_length=20000)
     turn_number = models.PositiveIntegerField(default=0)
+    run = models.ForeignKey(MultiAgentRun, on_delete=models.SET_NULL, null=True, blank=True, related_name='messages')
+    status = models.CharField(max_length=12, default='completed', choices=[('streaming', '正在输出'), ('completed', '已完成'), ('interrupted', '已打断'), ('failed', '调用失败')])
     created_at = models.DateTimeField(default=now)
 
     class Meta:
