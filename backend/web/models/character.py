@@ -1,3 +1,4 @@
+from web.models.image_field import URLImageField
 import os
 import uuid
 
@@ -34,14 +35,14 @@ class Character(models.Model):  # models.Model----继承Django的Model基类
     # 角色名称：最大50字符的文本字段
     name = models.CharField(max_length=50)
     # 角色照片：图片字段，上传时调用photo_upload_to函数
-    photo =models.ImageField(upload_to=photo_upload_to)
+    photo =URLImageField(upload_to=photo_upload_to)
 
     voice =models.ForeignKey(Voice, default=None,on_delete=models.CASCADE,blank=True, null=True)
 
     # 角色简介：长文本字段，最大100000字符
     profile = models.TextField(max_length=100000)
     # 背景图片 上传时调用background_image_upload_to函数
-    background_image = models.ImageField(upload_to=background_image_upload_to)
+    background_image = URLImageField(upload_to=background_image_upload_to)
 
     # 创建时间：自动设为当前时间（只在创建时设置）
     create_time = models.DateTimeField(default=timezone.now)

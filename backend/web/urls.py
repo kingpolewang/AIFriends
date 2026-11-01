@@ -1,3 +1,5 @@
+from web.views.cinema import MovieListView, MovieDetailView, MoviePreferenceView, MoviePlaybackView, MovieResolveView, CinemaRoomListView, CinemaRoomDetailView, CinemaRoomJoinView, CinemaRoomControlView, CinemaMessagesView
+from web.views.music import SongShareView, PlaylistOrderView, PlaylistCopyView
 from django.urls import path, re_path
 
 from web.views.blog.blog.create_blog import CreateBlogView
@@ -6,6 +8,8 @@ from web.views.blog.blog.get_my_list import GetMyListView
 from web.views.blog.blog.remove_blog import RemoveBlogView
 from web.views.blog.blog.update_blog import UpdateBlogView
 from web.views.blog.blog.visibility import BlogVisibilityView
+from web.views.remote_images import ImageFromURLView
+from web.views.media_imports import MediaImportListView, MediaImportDetailView
 from web.views.blog.get_all_blog import GetAllBlogsView
 from web.views.create.character.create import CreateCharacterView
 from web.views.create.character.get_list import GetListCharacterView
@@ -35,6 +39,22 @@ from web.views.multi_agent import MultiAgentRoomListView, MultiAgentRoomDetailVi
 from web.views.chat_room import ChatRoomListView, ChatRoomDetailView, ChatRoomJoinView, ChatRoomMessagesView
 
 urlpatterns = [
+    path('api/cinema/movies/', MovieListView.as_view()),
+    path('api/cinema/resolve/', MovieResolveView.as_view()),
+    path('api/cinema/movies/<int:movie_id>/playback/', MoviePlaybackView.as_view()),
+    path('api/cinema/movies/<int:movie_id>/', MovieDetailView.as_view()),
+    path('api/cinema/movies/<int:movie_id>/preference/', MoviePreferenceView.as_view()),
+    path('api/cinema/rooms/', CinemaRoomListView.as_view()),
+    path('api/cinema/rooms/<int:room_id>/', CinemaRoomDetailView.as_view()),
+    path('api/cinema/rooms/<int:room_id>/join/', CinemaRoomJoinView.as_view()),
+    path('api/cinema/rooms/<int:room_id>/control/', CinemaRoomControlView.as_view()),
+    path('api/cinema/rooms/<int:room_id>/messages/', CinemaMessagesView.as_view()),
+    path('api/music/share/<int:song_id>/', SongShareView.as_view()),
+    path('api/music/playlists/<int:playlist_id>/order/', PlaylistOrderView.as_view()),
+    path('api/music/playlists/<int:playlist_id>/copy/', PlaylistCopyView.as_view()),
+    path('api/media/image-from-url/', ImageFromURLView.as_view()),
+    path('api/music/imports/', MediaImportListView.as_view()),
+    path('api/music/imports/<uuid:job_id>/', MediaImportDetailView.as_view()),
     path('api/user/account/login/', LoginView.as_view()),
     path('api/user/account/logout/', LogoutView.as_view()),
     path('api/user/account/register/', RegisterView.as_view()),

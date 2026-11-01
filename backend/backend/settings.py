@@ -153,6 +153,16 @@ AUTH_COOKIE_DOMAIN = os.getenv('AUTH_COOKIE_DOMAIN', '').strip() or None
 
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Video imports run in `python manage.py run_media_imports`, independently of web workers.
+# Cookies are supplied per job; the old shared MEDIA_IMPORT_COOKIE_FILE is unused.
+MEDIA_IMPORT_PRIVATE_DIR = Path(os.getenv('MEDIA_IMPORT_PRIVATE_DIR', str(BASE_DIR / 'private' / 'media-imports')))
+MEDIA_IMPORT_INPUT_TTL = int(os.getenv('MEDIA_IMPORT_INPUT_TTL', '86400'))
+MEDIA_IMPORT_WORK_DIR = Path(os.getenv('MEDIA_IMPORT_WORK_DIR', str(BASE_DIR / 'var' / 'media-imports')))
+MEDIA_IMPORT_FFMPEG_LOCATION = os.getenv('MEDIA_IMPORT_FFMPEG_LOCATION', '').strip()
+MEDIA_IMPORT_MAX_BYTES = int(os.getenv('MEDIA_IMPORT_MAX_BYTES', str(100 * 1024 * 1024)))
+MEDIA_IMPORT_MAX_DURATION = int(os.getenv('MEDIA_IMPORT_MAX_DURATION', '3600'))
+MEDIA_IMPORT_MAX_SECONDS = int(os.getenv('MEDIA_IMPORT_MAX_SECONDS', '1200'))
+
 
 # 使用JWT认证
 from datetime import timedelta
@@ -190,3 +200,6 @@ CSRF_TRUSTED_ORIGINS = [
 
 # Nginx terminates HTTPS and forwards the original scheme to Gunicorn.
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Native browser video uploads; Nginx must also allow the selected size.
+CINEMA_MAX_UPLOAD_BYTES = int(os.getenv("CINEMA_MAX_UPLOAD_BYTES", str(1024 * 1024 * 1024)))

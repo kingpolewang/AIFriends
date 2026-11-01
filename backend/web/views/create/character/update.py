@@ -1,3 +1,5 @@
+from web.services.image_inputs import image_input
+from rest_framework.exceptions import ValidationError
 #更新角色
 from django.utils.timezone import now
 
@@ -21,8 +23,8 @@ class UpdateCharacterView(APIView):
             #是一个类似字典的对象，包含所有上传的文件
             # 只有在POST请求且包含 enctype="multipart/form-data" 时才有数据
             #每个文件都是一个 UploadedFile 对象
-            photo = request.FILES.get('photo',None)
-            background_image = request.FILES.get('background_image',None)
+            photo = image_input(request, 'photo')
+            background_image = image_input(request, 'background_image')
             voice_id = request.data['voice_id']
             if not name:
                 return Response({
@@ -65,7 +67,9 @@ class UpdateCharacterView(APIView):
             return Response({
                 'result':'success'
             })
-        except:
+        except ValidationError as error:
+            return Response(error.detail, status=400)
+        except Exception:
             return Response({
                 'result': '系统异常,更新角色失败,请稍后重试'
             })

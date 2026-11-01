@@ -1,3 +1,5 @@
+from web.services.image_inputs import image_input
+from rest_framework.exceptions import ValidationError
 #创建角色
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -26,11 +28,11 @@ class CreateCharacterView(APIView): # 继承自APIView，创建API视图
             voice_id = request.data.get('voice_id')         #为声音的id
             # [:100000]: 字符串切片，限制简介最大长度为100000字符
             profile = request.data.get('profile').strip()[:100000]
-            photo = request.data.get('photo',None)
+            photo = image_input(request, 'photo')
 
             # request.FILES: 获取通过multipart/form-data上传的文件
             # 注意：文件上传需要在HTML表单中添加enctype="multipart/form-data"
-            background_image = request.FILES.get('background_image', None)
+            background_image = image_input(request, 'background_image')
             if not name:
                 return Response({
                     'result': '名字不能为空',
@@ -59,6 +61,8 @@ class CreateCharacterView(APIView): # 继承自APIView，创建API视图
             return Response({
                 'result':'success'
             })
+        except ValidationError as error:
+            return Response(error.detail, status=400)
         except Exception as e:
             print(e)
             return Response({

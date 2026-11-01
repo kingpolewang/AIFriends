@@ -1,3 +1,4 @@
+from web.models.image_field import URLImageField
 
 import uuid
 
@@ -21,7 +22,7 @@ class Blog(models.Model):
     title = models.CharField(max_length=100,verbose_name='标题')
     content=models.TextField(verbose_name="正文")
     is_public = models.BooleanField(default=True, verbose_name='在博客大厅公开展示')
-    cover_photo=models.ImageField(upload_to=blog_cover_upload_to,blank=True,null=True,verbose_name='文章封面')
+    cover_photo=URLImageField(upload_to=blog_cover_upload_to,blank=True,null=True,verbose_name='文章封面')
     tags = models.ManyToManyField(Tag, blank=True, verbose_name='标签')
     create_time = models.DateTimeField(default=timezone.now)
     update_time = models.DateTimeField(default=timezone.now)

@@ -1,3 +1,4 @@
+from web.models.image_field import URLImageField
 import uuid
 
 from django.db import models
@@ -24,7 +25,7 @@ class Song(models.Model):
     genre = models.CharField(max_length=40, blank=True, default='')
     lyrics = models.TextField(blank=True, default='', max_length=100000)
     audio = models.FileField(upload_to=song_audio_upload_to)
-    cover = models.ImageField(upload_to=song_cover_upload_to, blank=True, null=True)
+    cover = URLImageField(upload_to=song_cover_upload_to, blank=True, null=True)
     duration = models.PositiveIntegerField(default=0, help_text='时长，单位秒')
     play_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(default=now)
@@ -46,7 +47,7 @@ class Playlist(models.Model):
     owner = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='playlists')
     name = models.CharField(max_length=80)
     description = models.CharField(max_length=240, blank=True, default='')
-    cover = models.ImageField(upload_to='music/playlists/', blank=True, null=True)
+    cover = URLImageField(upload_to='music/playlists/', blank=True, null=True)
     is_public = models.BooleanField(default=False)
     songs = models.ManyToManyField(Song, through='PlaylistSong', related_name='playlists')
     created_at = models.DateTimeField(default=now)

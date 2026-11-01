@@ -1,6 +1,8 @@
 """Helpers for replacing and removing uploaded files safely."""
 
 from django.core.files.storage import default_storage
+from django.apps import apps
+from django.db import models, transaction
 
 
 PROTECTED_FILE_NAMES = {
@@ -16,6 +18,20 @@ def file_snapshot(field_file):
     return getattr(field_file, 'name', None), getattr(field_file, 'storage', default_storage)
 
 
+def file_is_referenced(name):
+    """Check consumers across models, including Markdown image references."""
+    for model in apps.get_app_config('web').get_models():
+        if model._meta.model_name == 'blogimage':
+            continue  # Ownership tracking is not an actual image reference.
+        fields = [field for field in model._meta.fields if isinstance(field, models.FileField)]
+        query = models.Q()
+        for field in fields:
+            query |= models.Q(**{field.name: name})
+        if fields and model._default_manager.filter(query).exists():
+            return True
+    return apps.get_model('web', 'Blog').objects.filter(content__contains=name).exists()
+
+
 def delete_stored_file(
     name,
     *,
@@ -27,32 +43,33 @@ def delete_stored_file(
 ):
     """Delete a stored file when no model row still references it.
 
-    The current row can be excluded with ``instance`` after an update.  Django's
-    storage API is used instead of constructing a local filesystem path so this
-    also works with remote storage backends.
+    All file fields and blog bodies are checked again after the transaction
+    commits. ``model``, ``field_name`` and ``instance`` remain accepted for older
+    callers; an active reference is never excluded from the safety check.
     """
 
-    if not name:
+    if not name or str(name).startswith(('http://', 'https://')):
         return False
 
     protected = PROTECTED_FILE_NAMES | set(protected_names or ())
     if name in protected:
         return False
 
-    if model is not None and field_name:
-        references = model.objects.filter(**{field_name: name})
-        if instance is not None and getattr(instance, 'pk', None):
-            references = references.exclude(pk=instance.pk)
-        if references.exists():
+    def cleanup():
+        if file_is_referenced(name):
             return False
+        try:
+            (storage or default_storage).delete(name)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).warning('旧上传文件清理失败，将保留供稍后检查：%s', name)
+            return False
+        return True
 
-    try:
-        (storage or default_storage).delete(name)
-    except Exception:
-        # A storage outage must not turn a successful database update into a
-        # failed request.  The orphan can be found by a later cleanup job.
-        return False
-    return True
+    if transaction.get_connection().in_atomic_block:
+        transaction.on_commit(cleanup)
+        return True
+    return cleanup()
 
 
 def remove_old_photo(photo, **kwargs):

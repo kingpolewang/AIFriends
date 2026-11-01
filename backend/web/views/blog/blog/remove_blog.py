@@ -17,7 +17,6 @@ class RemoveBlogView(APIView):
             cover_name, cover_storage = file_snapshot(blog.cover_photo)
             blog.delete()
             delete_stored_file(cover_name, storage=cover_storage, model=Blog, field_name='cover_photo')
-            Tag.objects.filter(blog__isnull=True).delete()
             return Response({
                 'result': 'success',
             })

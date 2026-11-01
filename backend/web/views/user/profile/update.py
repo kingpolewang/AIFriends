@@ -1,3 +1,5 @@
+from web.services.image_inputs import image_input
+from rest_framework.exceptions import ValidationError
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils.timezone import now
@@ -27,8 +29,8 @@ class UpdateProfileView(APIView):
             user_profile = UserProfile.objects.get(user=user)
             username = str(request.data.get('username') or '').strip()
             profile = str(request.data.get('profile') or '').strip()[:500]
-            photo = request.FILES.get('photo', None)
-            background_image = request.FILES.get('background_image', None)
+            photo = image_input(request, 'photo')
+            background_image = image_input(request, 'background_image')
             try:
                 theme_style = int(request.data.get('theme_style', user_profile.theme_style))
             except (TypeError, ValueError):
@@ -53,9 +55,9 @@ class UpdateProfileView(APIView):
                 return Response({'result': '字体选项无效'}, status=400)
             if not 10 <= background_opacity <= 90:
                 return Response({'result': '背景透明度必须在10到90之间'}, status=400)
-            if background_image and not (background_image.content_type or '').startswith('image/'):
+            if background_image and not isinstance(background_image, str) and not (background_image.content_type or '').startswith('image/'):
                 return Response({'result': '网站背景必须是图片文件'})
-            if background_image and background_image.size > 10 * 1024 * 1024:
+            if background_image and not isinstance(background_image, str) and background_image.size > 10 * 1024 * 1024:
                 return Response({'result': '网站背景图片不能超过10MB'})
             if username != user.username and User.objects.filter(username=username).exists():
                 return Response({
@@ -104,6 +106,8 @@ class UpdateProfileView(APIView):
                 'background_opacity': user_profile.background_opacity,
                 'background_image': user_profile.background_image.url if user_profile.background_image else None,
             })
+        except ValidationError as error:
+            return Response(error.detail, status=400)
         except Exception as e:
             return Response({
                 'result': '系统异常，请稍后重试'

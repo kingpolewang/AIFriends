@@ -47,6 +47,18 @@ class FriendChatTests(TestCase):
         self.assertEqual(response.data['result'], 'success')
         self.assertEqual(response.data['friends'][0]['character']['photo'], '')
 
+    def test_conversation_list_returns_only_own_latest_preview_in_one_query(self):
+        Message.objects.create(friend=self.friend,user_message='旧问题',output='旧回复')
+        Message.objects.create(friend=self.friend,user_message='新问题',output='最新回答'*100)
+        other_profile=UserProfile.objects.create(user=self.other)
+        other_friend=Friend.objects.create(me=other_profile,character=self.character)
+        Message.objects.create(friend=other_friend,user_message='私密问题',output='其他用户的记录')
+        with self.assertNumQueries(1):
+            response=self.request(GetListFriendView,{})
+        self.assertEqual(len(response.data['friends']),1)
+        item=response.data['friends'][0]
+        self.assertEqual(item['last_message'],('最新回答'*100)[:120]);self.assertIn('updated_at',item)
+
     def test_text_only_stream_needs_no_voice_and_saves_before_done_without_truncating_reply(self):
         app = Mock()
         app.stream.return_value = [(AIMessageChunk(content='长' * 1500), {})]

@@ -1,0 +1,5 @@
+# Install with the same Python environment that runs Django and the import worker.
+yt-dlp
+Pillow>=10.4
+cryptography>=44
+# Also install FFmpeg and ffprobe as operating-system packages.

@@ -14,6 +14,8 @@ from web.models.friend import Friend, Message, SystemPrompt
 from web.models.user import UserProfile
 from web.models.collaboration import ChatRoom, ChatRoomMember, ChatRoomMessage, MultiAgentMessage, MultiAgentParticipant, MultiAgentRoom, MultiAgentRun
 from web.models.music import Playlist, PlaylistSong, Song
+from web.models.media_import import MediaImportJob
+from web.services.import_inputs import discard_inputs
 from web.models.listening import ListeningEntry, ListeningMember, ListeningRoom
 from web.services.ai_sse import AIServiceError, completion_url, normalize_api_key, resolve_credentials
 
@@ -27,6 +29,31 @@ class ContentAdmin(admin.ModelAdmin):
     list_per_page = 30
     show_full_result_count = False
     save_on_top = True
+
+
+@admin.register(MediaImportJob)
+class MediaImportJobAdmin(ContentAdmin):
+    list_display = ('id', 'owner', 'title', 'status', 'progress', 'error_code', 'extractor_version', 'created_at')
+    list_filter = ('status', 'created_at')
+    search_fields = ('title', 'owner__user__username')
+    list_select_related = ('owner__user',)
+    actions = ['cancel_jobs']
+
+    def has_add_permission(self, request):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields)
+
+    @admin.action(description='取消所选处理中视频导入任务')
+    def cancel_jobs(self, request, queryset):
+        active = queryset.filter(status__in=['queued', 'analyzing', 'downloading', 'converting'])
+        ids = list(active.values_list('id', flat=True))
+        count = active.update(
+            status='cancelled', cancel_requested=True, message='管理员已取消任务', finished_at=now(), updated_at=now())
+        for key in ids:
+            transaction.on_commit(lambda job_id=key: discard_inputs(job_id))
+        self.message_user(request, f'已取消 {count} 个任务')
 
 
 class UpdatedContentAdmin(ContentAdmin):
@@ -485,3 +512,27 @@ class PlaylistSongAdmin(ContentAdmin):
     search_fields = ('playlist__name', 'song__title', 'song__artist')
     list_select_related = ('playlist', 'song')
     readonly_fields = ('added_at',)
+
+
+from web.models.cinema import Movie, MoviePreference, CinemaRoom, CinemaMember, CinemaMessage
+from web.models.blog_image import BlogImage
+
+@admin.register(Movie)
+class MovieAdmin(ContentAdmin):
+    list_display = ('title','owner','category','is_public','duration','play_count')
+    list_filter = ('is_public','category')
+    search_fields = ('title','description','owner__user__username')
+    raw_id_fields = ('owner',)
+
+@admin.register(CinemaRoom)
+class CinemaRoomAdmin(ContentAdmin):
+    list_display = ('name','owner','movie','is_playing','revision')
+    raw_id_fields = ('owner','movie')
+
+@admin.register(BlogImage)
+class BlogImageAdmin(ContentAdmin):
+    list_display = ('id','owner','blog','created_at')
+    raw_id_fields = ('owner','blog')
+    readonly_fields = ('file','draft_id','created_at')
+
+admin.site.register([MoviePreference,CinemaMember,CinemaMessage], ContentAdmin)
