@@ -1,9 +1,11 @@
 <script setup>
+import ImageUrlInput from '@/components/common/ImageUrlInput.vue'
 import Photo from "@/views/user/profile/components/Photo.vue";
 import Username from "@/views/user/profile/components/Username.vue";
 import Profile from "@/views/user/profile/components/Profile.vue";
+import OAuthBinding from "@/views/user/profile/components/OAuthBinding.vue";
 import {useUserStore} from "@/stores/user.js";
-import {ref, useTemplateRef, watch} from "vue";
+import {onBeforeUnmount, ref, useTemplateRef, watch} from "vue";
 import {base64ToFile} from "@/js/utils/base64_to_file.js";
 import api from "@/js/http/api.js";
 
@@ -14,6 +16,7 @@ const usernameRef = useTemplateRef('username-ref')
 const profileRef = useTemplateRef('profile-ref')
 const errorMessage = ref('')
 const updating = ref(false)
+const backgroundUrlBusy = ref(false)
 const themeStyle = ref(user.themeStyle)
 const backgroundImage = ref(null)
 const backgroundPreview = ref(user.backgroundImage)
@@ -27,17 +30,23 @@ const themes = [
   { id: 6, name: '复古像素', colors: 'from-lime-300 to-fuchsia-500', desc: '街机时代' },
 ]
 watch(() => user.themeStyle, value => { themeStyle.value = value })
-watch(() => user.backgroundImage, value => { backgroundPreview.value = value })
+function releaseBackgroundPreview() { if (backgroundPreview.value?.startsWith('blob:')) URL.revokeObjectURL(backgroundPreview.value) }
+watch(() => user.backgroundImage, value => { releaseBackgroundPreview(); backgroundPreview.value = value })
 watch(() => user.backgroundOpacity, value => { backgroundOpacity.value = value })
 
 function chooseBackground(event) {
   const file = event.target.files?.[0]
   if (!file) return
+  if (typeof file === 'string') { releaseBackgroundPreview(); backgroundImage.value = file; backgroundPreview.value = file; return }
+  if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { errorMessage.value = '请选择不超过 10MB 的图片'; return }
+  releaseBackgroundPreview()
   backgroundImage.value = file
   backgroundPreview.value = URL.createObjectURL(file)
 }
+onBeforeUnmount(releaseBackgroundPreview)
 
 async function handleUpdate() {
+  if (updating.value || backgroundUrlBusy.value || photoRef.value?.urlLoading) return
   const photo = photoRef.value?.myPhoto
   const username = String(usernameRef.value?.myUsername || '').trim()
   const profile = String(profileRef.value?.myProfile || '').trim()
@@ -62,6 +71,7 @@ async function handleUpdate() {
       const photoFile = base64ToFile(photo, 'photo.png')
       if (photoFile) formData.append('photo', photoFile)
     }
+    if (photo !== existingPhoto && /^https?:\/\//.test(photo)) formData.append('photo', photo)
     try {
       const res = await api.post('/api/user/profile/update/', formData)
       const data = res.data
@@ -104,14 +114,17 @@ async function handleUpdate() {
             <img v-if="backgroundPreview" :src="backgroundPreview" class="w-full h-full object-cover opacity-70 group-hover:opacity-100 transition" /><div v-else class="h-full grid place-items-center opacity-60">点击上传背景图片</div>
             <span class="absolute inset-0 grid place-items-center bg-black/35 opacity-0 group-hover:opacity-100 transition">更换背景</span><input type="file" accept="image/*" class="hidden" @change="chooseBackground" />
           </label>
+          <ImageUrlInput :disabled="updating" label="从图片链接导入网站背景" @busy="backgroundUrlBusy = $event" @select="chooseBackground({ target: { files: [$event] } })" />
           <div class="flex items-center gap-3 mt-3"><span class="text-xs opacity-60 whitespace-nowrap">背景透明度</span><input v-model.number="backgroundOpacity" type="range" min="10" max="90" step="5" class="range range-primary range-xs" /><span class="text-xs w-10 text-right">{{ backgroundOpacity }}%</span></div>
         </section>
 
         <p v-if="errorMessage" class="text-sm text-red-400 mt-4">{{ errorMessage }}</p>
 
         <div class="flex justify-center">
-          <button @click="handleUpdate" :disabled="updating" class="btn btn-primary w-60 mt-2"><span v-if="updating" class="loading loading-spinner loading-sm"></span>{{ updating ? '保存中...' : '保存资料' }}</button>
+          <button @click="handleUpdate" :disabled="updating || backgroundUrlBusy || photoRef?.urlLoading" class="btn btn-primary w-60 mt-2"><span v-if="updating" class="loading loading-spinner loading-sm"></span>{{ updating ? '保存中...' : '保存资料' }}</button>
         </div>
+        <OAuthBinding provider="gitee" />
+        <OAuthBinding provider="qq" />
       </div>
     </div>
   </div>

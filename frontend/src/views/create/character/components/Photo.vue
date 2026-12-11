@@ -1,4 +1,5 @@
 <script setup >
+import ImageUrlInput from '@/components/common/ImageUrlInput.vue'
 import Croppie from 'croppie'
 import 'croppie/croppie.css'
 import {nextTick, onBeforeUnmount, ref, useTemplateRef, watch} from "vue";
@@ -15,6 +16,8 @@ const fileInputRef=useTemplateRef('file-input-ref')
 const croppieRef=useTemplateRef('croppie-ref')
 const modalRef=useTemplateRef('modal-ref')
 let croppie=null
+const urlLoading = ref(false)
+function selectRemoteImage(file) { if (typeof file === 'string') { myPhoto.value = file; return } onFileChange({ target: { files: [file], value: '' } }) }
 async function openModal(photo){
   modalRef.value.showModal()
   await nextTick()
@@ -54,6 +57,7 @@ onBeforeUnmount(()=>{
 })
 defineExpose({
   myPhoto,
+  urlLoading,
 })
 </script>
 
@@ -72,6 +76,7 @@ defineExpose({
   </div>
   <!-- 用于文件上传的隐藏 input元素    Vue 引用  文件类型 隐藏样式 文件类型限制  事件处理 -->
 <input ref="file-input-ref" type="file" class="hidden" accept="image/*" @change="onFileChange">
+  <ImageUrlInput @select="selectRemoteImage" @busy="urlLoading = $event" />
   <dialog ref="modal-ref" class="modal">
     <div class="modal-box transition-none">
       <button type="button" @click="modalRef.close()" class="btn btn-sm btn-circle btn-ghost absolute

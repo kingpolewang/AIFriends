@@ -42,7 +42,7 @@ onMounted(async ()=>{
     const data=res.data
     if (data.result==='success'){
       voices.value=data.voices
-      curVoiceId.value=data.voices?.[0]?.id || null
+      curVoiceId.value = (data.voices.find(voice => voice.has_realtime_voice) || data.voices[0])?.id ?? null
     }
   }catch (err){
     errorMessage.value = '音色列表加载失败，请刷新页面重试'
@@ -50,7 +50,7 @@ onMounted(async ()=>{
 })
 
 async function handleCreate(){
-  if (submitting.value) return
+  if (submitting.value || voiceRef.value?.cloning || photoRef.value?.urlLoading || backgroundImageRef.value?.urlLoading) return
   const photo =photoRef.value.myPhoto
   const name = nameRef.value.myName
   const profile =profileRef.value.myProfile
@@ -74,9 +74,9 @@ async function handleCreate(){
     const formData = new FormData()
     formData.append('name',name)
     formData.append('profile',profile)
-    formData.append('photo',base64ToFile(photo,'photo.png'))
+    formData.append('photo',(base64ToFile(photo, 'photo.png') || photo))
     formData.append('voice_id', voice)
-    formData.append('background_image',base64ToFile(backgroundImage,'background_image.png'))
+    formData.append('background_image',(base64ToFile(backgroundImage, 'background_image.png') || backgroundImage))
       const res = await api.post('/api/create/character/create/',formData, {
         timeout: 600000,
         onUploadProgress: transfer.onProgress,
@@ -111,9 +111,9 @@ async function handleCreate(){
         <fieldset :disabled="submitting" class="creator-fields">
           <section class="creator-section"><div class="creator-section-heading"><span>01</span><div><h2>形象与名字</h2><p>选择一张头像，为角色起一个好记的名字。</p></div></div><div class="creator-identity"><Photo ref="photo-ref" :aspectRatio="1"/><Name ref="name-ref"/></div></section>
           <section class="creator-section"><div class="creator-section-heading"><span>02</span><div><h2>性格与故事</h2><p>描述角色的性格、经历、说话方式和相处习惯。</p></div></div><Profile ref="profile-ref"/></section>
-          <section class="creator-section"><div class="creator-section-heading"><span>03</span><div><h2>声音与氛围</h2><p>选择音色，上传喜欢的聊天背景。</p></div></div><p v-if="loadingVoices" class="creator-loading" role="status"><span class="loading loading-spinner loading-xs"></span>正在加载音色…</p><Voice ref="voice-ref" :voices="voices" :curVoiceId="curVoiceId" @refresh="handleVoiceRefresh"/><BackgroundImage ref="background-image-ref" :viewportWidth="200" :aspectRatio="9/15"/></section>
+          <section class="creator-section"><div class="creator-section-heading"><span>03</span><div><h2>声音与氛围</h2><p>选择音色，上传喜欢的聊天背景。</p></div></div><p v-if="loadingVoices" class="creator-loading" role="status"><span class="loading loading-spinner loading-xs"></span>正在加载音色…</p><Voice ref="voice-ref" :voices="voices" :curVoiceId="curVoiceId" :saving="submitting" @refresh="handleVoiceRefresh"/><BackgroundImage ref="background-image-ref" :viewportWidth="200" :aspectRatio="9/15"/></section>
         </fieldset>
-        <div class="creator-submit"><p v-if="errorMessage" class="creator-error" role="alert">{{ errorMessage }}</p><div v-if="submitting" class="transfer-status" role="status" aria-live="polite"><strong>{{ transfer.processing.value ? '正在保存角色…' : '正在上传角色图片…' }} {{ transfer.percent.value }}%</strong><progress class="progress progress-primary w-full" :value="transfer.percent.value" max="100"></progress><small>{{ transfer.summary.value }} {{ transfer.remaining.value }}</small></div><button type="submit" class="btn btn-primary" :disabled="submitting || loadingVoices"><span v-if="submitting" class="loading loading-spinner loading-sm"></span>{{ submitting ? '创建中…' : '创建我的 AI 好友 →' }}</button></div>
+        <div class="creator-submit"><p v-if="errorMessage" class="creator-error" role="alert">{{ errorMessage }}</p><div v-if="submitting" class="transfer-status" role="status" aria-live="polite"><strong>{{ transfer.processing.value ? '正在保存角色…' : '正在上传角色图片…' }} {{ transfer.percent.value }}%</strong><progress class="progress progress-primary w-full" :value="transfer.percent.value" max="100"></progress><small>{{ transfer.summary.value }} {{ transfer.remaining.value }}</small></div><button type="submit" class="btn btn-primary" :disabled="submitting || loadingVoices || voiceRef?.cloning || photoRef?.urlLoading || backgroundImageRef?.urlLoading"><span v-if="submitting" class="loading loading-spinner loading-sm"></span>{{ submitting ? '创建中…' : '创建我的 AI 好友 →' }}</button></div>
       </form>
       <aside class="creator-guide"><div class="creator-guide-card"><span class="creator-eyebrow">灵感笔记</span><h2>一个鲜活的角色，<br/>从细节开始。</h2><p>比起“温柔”，试着描述“耐心听完你的话，再轻轻给出建议”。具体的设定能让对话更自然。</p><div class="creator-tip"><span>✦</span><div><strong>写出独特性格</strong><p>补充语气、爱好和常用表达。</p></div></div><div class="creator-tip"><span>♫</span><div><strong>试听再选择声音</strong><p>克隆前试听录音，清晰的人声效果更好。</p></div></div><div class="creator-tip"><span>▧</span><div><strong>营造聊天氛围</strong><p>竖版图片适合移动端的聊天背景。</p></div></div></div></aside>
     </div>

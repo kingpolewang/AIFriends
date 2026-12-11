@@ -80,7 +80,7 @@ api.interceptors.response.use(
                         user.setAccessToken(res.data.access)
                         onRefreshed(res.data.access)
                     }).catch(error => {
-                        user.logout()
+                        if (error.response?.status === 401) user.logout()
                         onRefreshFailed(error)
                         reject(error)
                     }).finally(() => {

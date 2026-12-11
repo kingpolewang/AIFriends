@@ -1,57 +1,27 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount, useTemplateRef, watch } from "vue"
-import api from "@/js/http/api.js"
-import { useRoute, useRouter } from "vue-router"
+import { computed, onMounted, onBeforeUnmount, useTemplateRef } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import SearchResults from '@/components/common/SearchResults.vue'
+import { normalizeSearch } from '@/js/utils/search.js'
+import { usePagedSearch } from '@/js/utils/paged_search.js'
 
-const router = useRouter()
-const route = useRoute()
-const blogs = ref([])
-const itemsCount = ref(0)
-const loading = ref(false)
-const hasMore = ref(true)
-const errorMessage = ref('')
-const searchQuery = ref(route.query.q || '')
-
+const router = useRouter(), route = useRoute()
+const query = computed(() => normalizeSearch(route.query.q))
+const { items: blogs, loading, hasMore, error: errorMessage, loadMore } = usePagedSearch({
+  url: '/api/blog/list/', key: 'blogs', sources: [query], params: () => ({ q: query.value }), pageSize: 6,
+})
+const openDetail = id => router.push({ name: 'blog-detail', params: { blog_id: id } })
 const sentinelRef = useTemplateRef('sentinel-ref')
-let observer = null
-
-async function loadMore() {
-  if (loading.value || !hasMore.value) return
-  loading.value = true
-  try {
-    const res = await api.get('/api/blog/list/', { params: { items_count: itemsCount.value, page_size: 6, q: searchQuery.value.trim() } })
-    if (res.data.result === 'success') {
-      blogs.value.push(...res.data.blogs)
-      itemsCount.value += res.data.blogs.length
-      hasMore.value = res.data.has_more
-    } else errorMessage.value = res.data.result
-  } catch { errorMessage.value = '博客加载失败，请稍后重试' }
-  finally { loading.value = false }
-}
-
-const openDetail = (id) => router.push({ name: 'blog-detail', params: { blog_id: id } })
-function searchBlogs() { router.push({ name: 'blog-index', query: searchQuery.value.trim() ? { q: searchQuery.value.trim() } : {} }) }
-function resetSearch() { searchQuery.value = ''; searchBlogs() }
-
-onMounted(async () => {
-  await loadMore()
-  observer = new IntersectionObserver(entries => {
-    if (entries[0].isIntersecting) loadMore()
-  })
-  observer.observe(sentinelRef.value)
-})
-
+let observer
+onMounted(() => { observer = new IntersectionObserver(entries => { if (entries[0]?.isIntersecting && !errorMessage.value) loadMore() }); if (sentinelRef.value) observer.observe(sentinelRef.value) })
 onBeforeUnmount(() => observer?.disconnect())
-watch(() => route.query.q, (value) => {
-  searchQuery.value = value || ''
-  blogs.value = []; itemsCount.value = 0; hasMore.value = true; loadMore()
-})
 </script>
 
 <template>
   <div class="page-container">
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-8"><div><h1 class="text-3xl font-bold">博客广场</h1><p class="opacity-60 mt-2">搜索标题、正文关键词或标签，发现值得阅读的内容。</p></div><form class="join" @submit.prevent="searchBlogs"><input v-model="searchQuery" class="input join-item w-56" placeholder="搜索博客..." /><button class="btn btn-primary join-item">搜索</button><button v-if="searchQuery" type="button" class="btn join-item" @click="resetSearch">清除</button></form></div>
-    <div v-if="searchQuery" class="text-sm opacity-60 mb-4">正在搜索：{{ searchQuery }}</div>
+    <header class="mb-6"><h1 class="text-3xl font-bold">博客广场</h1><p class="opacity-60 mt-2">在顶部选择「博客」，搜索标题、正文、标签或作者。多个关键词用空格分隔。</p></header>
+    <SearchResults :query="query" :count="blogs.length" />
+    <p v-if="!loading && !errorMessage && !blogs.length" class="py-12 text-center opacity-60">{{ query ? '没有找到匹配文章，试试其他关键词。' : '暂时没有公开文章' }}</p>
     <div v-if="errorMessage" class="glass-card p-5 mb-6 text-error">{{ errorMessage }} <button class="btn btn-ghost btn-sm ml-2" @click="errorMessage=''; loadMore()">重试</button></div>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       <div v-for="blog in blogs" :key="blog.id"
@@ -71,7 +41,7 @@ watch(() => route.query.q, (value) => {
           </p>
 
           <div class="flex flex-wrap gap-2 mb-4">
-            <span v-for="tag in blog.tags" class="badge badge-outline badge-primary badge-sm">#{{ tag }}</span>
+            <span v-for="tag in blog.tags" :key="tag" class="badge badge-outline badge-primary badge-sm">#{{ tag }}</span>
           </div>
 
           <div class="flex items-center gap-2 border-t pt-4 border-black/5">
@@ -84,6 +54,7 @@ watch(() => route.query.q, (value) => {
 
     <div ref="sentinel-ref" class="h-20 flex items-center justify-center">
       <span v-if="loading" class="loading loading-dots loading-lg text-primary"></span>
+      <button v-else-if="hasMore && !errorMessage" type="button" class="btn btn-outline btn-sm" @click="loadMore">加载更多文章</button>
       <span v-else-if="!hasMore && blogs.length" class="text-sm opacity-50">已经到底了</span>
     </div>
   </div>

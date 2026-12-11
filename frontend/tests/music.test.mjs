@@ -94,3 +94,78 @@ test('closing the player clears the track, queue and room session', async () => 
   assert.equal(music.queue.length, 0)
   assert.equal(music.isPlaying, false)
 })
+
+test('sleep after track closes instead of advancing the queue',async()=>{
+  let audio
+  globalThis.Audio=class extends FakeAudio {constructor(){super();audio=this}}
+  await music.play(songs[0],songs);music.setSleepAfterTrack()
+  audio.dispatchEvent(new Event('ended'))
+  assert.equal(music.current,null);assert.equal(music.queue.length,0);assert.equal(music.sleepMode,'off');assert.equal(audio.paused,true)
+})
+
+test('sleep expiry leaves only this listener and ignores an outstanding room join',async()=>{
+  const original=Date.now;let clock=1000, done;const deletes=[]
+  Date.now=()=>clock
+  try {
+    await music.play(songs[0],songs);assert.equal(music.setSleepTimer(1),true)
+    __musicApi.post=()=>new Promise(resolve=>done=resolve)
+    __musicApi.delete=async url=>{deletes.push(url);return {data:{result:'success'}}}
+    const joining=music.joinRoom(8)
+    clock+=61000;music.checkSleepTimer()
+    done({data:{state:{id:8,revision:1,current_entry_id:12,is_playing:true,position:0,queue:[{id:12,song:songs[0]}]}}})
+    assert.equal(await joining,false);assert.equal(music.current,null);assert.equal(music.listeningRoom,null)
+    assert.equal(calls.some(call=>call[1]?.action==='pause'),false)
+  } finally {Date.now=original}
+})
+
+test('sleep expiry in an active room never sends pause or ended commands to other listeners',async()=>{
+  const original=Date.now;let clock=1000;const deletes=[]
+  Date.now=()=>clock
+  try {
+    const state={id:8,revision:1,current_entry_id:12,is_playing:true,position:3,queue:[{id:12,song:songs[0]}]}
+    __musicApi.post=async(url,body)=>{calls.push([url,body]);return {data:{state}}}
+    __musicApi.delete=async url=>{deletes.push(url);return {data:{result:'success'}}}
+    await music.joinRoom(8);music.setSleepTimer(1);clock+=61000;music.checkSleepTimer()
+    assert.equal(music.current,null);assert.equal(music.listeningRoom,null)
+    assert.deepEqual(deletes,['/api/music/rooms/8/join/'])
+    assert.equal(calls.some(call=>['pause','ended'].includes(call[1]?.action)),false)
+  } finally {Date.now=original}
+})
+
+test('summary songs play immediately, coalesce lyric reads and ignore the previous song response', async () => {
+  let firstDone, reads = 0
+  __musicApi.get = url => {
+    reads++
+    if (url.endsWith('/1/')) return new Promise(resolve => { firstDone = resolve })
+    return Promise.resolve({ data: { result: 'success', song: { ...songs[1], lyrics: '第二首歌词' } } })
+  }
+  await music.play(songs[0], songs)
+  assert.equal(music.isPlaying, true); assert.equal(music.detailsLoading, true)
+  const duplicate = music.getSongDetails(songs[0]); assert.equal(reads, 1)
+  await music.play(songs[1], songs); await nextTick()
+  firstDone({ data: { result: 'success', song: { ...songs[0], lyrics: '第一首歌词' } } }); await duplicate; await nextTick()
+  assert.equal(music.current.id, 2); assert.equal(music.current.lyrics, '第二首歌词')
+  await music.getSongDetails(songs[0]); assert.equal(reads, 2)
+})
+
+test('failed lyrics can be retried and never stop playback; closed players ignore late data', async () => {
+  __musicApi.get = async () => { throw new Error('network') }
+  await music.play(songs[0], songs); await nextTick()
+  assert.equal(music.isPlaying, true); assert.match(music.detailsError, /加载失败/)
+  let complete
+  __musicApi.get = () => new Promise(resolve => { complete = resolve })
+  const retry = music.reloadDetails(); music.clear()
+  complete({ data: { result: 'success', song: { ...songs[0], lyrics: '迟到的歌词' } } }); await retry
+  assert.equal(music.current, null); assert.equal(music.detailsLoading, false)
+})
+
+test('switching accounts invalidates pending song permissions and cached details', async () => {
+  let complete
+  __musicApi.get = () => new Promise(resolve => { complete = resolve })
+  const old = music.getSongDetails(songs[0])
+  __musicUser.id = 9; await nextTick()
+  complete({ data: { result: 'success', song: { ...songs[0], lyrics: '', can_edit: true } } })
+  await assert.rejects(old, /登录状态/)
+  __musicApi.get = async () => ({ data: { result: 'success', song: { ...songs[0], lyrics: '', can_edit: false } } })
+  assert.equal((await music.getSongDetails(songs[0])).can_edit, false)
+})

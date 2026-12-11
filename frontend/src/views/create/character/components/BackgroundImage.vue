@@ -1,4 +1,5 @@
 <script setup >
+import ImageUrlInput from '@/components/common/ImageUrlInput.vue'
 import {nextTick, onBeforeUnmount, ref, useTemplateRef, watch} from "vue";
 import CameraIcon from "@/views/user/profile/components/icon/CameraIcon.vue";
 import Croppie from "croppie";
@@ -33,6 +34,8 @@ const fileInputRef =useTemplateRef('file-input-ref')
 const modalRef=useTemplateRef('modal-ref')
 const croppieRef = useTemplateRef('croppie-ref')
 let croppie=null
+const urlLoading = ref(false)
+function selectRemoteImage(file) { if (typeof file === 'string') { myBackgroundImage.value = file; return } onFileChange({ target: { files: [file], value: '' } }) }
 async function openModal(photo){
   modalRef.value.showModal()
   await nextTick()
@@ -81,6 +84,7 @@ onBeforeUnmount(()=>{
 })
 defineExpose({
   myBackgroundImage,
+  urlLoading,
 })
 </script>
 
@@ -99,6 +103,7 @@ defineExpose({
    </div>
  </fieldset>
   <input ref="file-input-ref" type="file" class="hidden" accept="image/*" @change="onFileChange">
+  <ImageUrlInput @select="selectRemoteImage" @busy="urlLoading = $event" />
   <dialog ref="modal-ref" class="modal">
     <div class="modal-box transition-none max-w-2xl">
       <button type="button" @click="modalRef.close()" class="btn btn-sm btn-circle btn-ghost

@@ -45,8 +45,14 @@ body {
 .site-background__vignette { position: absolute; inset: 0; background: radial-gradient(circle at 50% 18%, transparent 0, rgba(4, 8, 20, .08) 62%, rgba(4, 8, 20, .35) 100%); }
 .site-content { position: relative; z-index: 10; min-height: 100vh; }
 .site-shell .drawer-side { z-index: 80; }
-.site-shell:has(.music-player-shell) .site-content { padding-bottom: 5.5rem; }
-@media (max-width: 640px) { .site-shell:has(.music-player-shell) .site-content { padding-bottom: 7rem; } }
+.site-shell:has(.music-player-shell) .site-content { padding-bottom: calc(var(--music-dock-height, 8rem) + env(safe-area-inset-bottom, 0px) + 1rem); }
+html:has(.music-player-dock) { scroll-padding-bottom: 10rem; }
+.site-content :is(input, textarea, select, button, [contenteditable=true]) { scroll-margin-bottom: calc(var(--music-dock-height, 0px) + 1rem); }
+/* Elevate the whole content stacking context: regular [open] dialogs are not in the native top layer. */
+.site-shell .site-content:has(dialog[open], .modal-open, .modal:target, .modal-toggle:checked) { z-index: 100; }
+.site-shell .modal { padding: max(1rem, env(safe-area-inset-top, 0px)) 1rem max(1rem, env(safe-area-inset-bottom, 0px)); }
+.site-shell .modal-box { max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 5rem; }
+.site-shell .modal-box .modal-action { position: sticky; bottom: -1.5rem; z-index: 2; padding-block: 1rem; background: var(--ui-surface); backdrop-filter: blur(20px); border-top: 1px solid var(--ui-border); }
 
 html { background: var(--bg-deep); }
 body::before { content: ''; position: fixed; inset: 0; z-index: -3; pointer-events: none; background: radial-gradient(circle at 15% 15%, rgba(91,70,180,.22), transparent 32%), radial-gradient(circle at 88% 72%, rgba(0,190,220,.13), transparent 28%); }
@@ -330,6 +336,14 @@ a:hover { color: var(--ui-primary, var(--cyan)); }
 .music-player-shell .music-player-details > div { color: var(--player-text); background: var(--player-detail-bg) !important; border-color: var(--player-border) !important; }
 .music-player-shell { max-height: 86vh; overflow: hidden; }
 .music-player-shell-expanded { position: fixed; inset: 0; z-index: 90; width: 100vw; height: 100vh; max-height: none; overflow-y: auto; overflow-x: hidden; border-top: 0 !important; background: var(--player-bg) !important; backdrop-filter: blur(26px); }
+.music-player-dock { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.music-player-shell-expanded { height: 100dvh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.music-view-toolbar { position: sticky; top: 0; z-index: 4; display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .7rem clamp(.75rem, 3vw, 2rem); color: var(--player-text); background: var(--player-bg); border-bottom: 1px solid var(--player-border); font-size: .78rem; }
+.music-view-toolbar > div { display: flex; gap: .5rem; }
+.music-view-toolbar button { padding: .5rem .7rem; border: 1px solid var(--player-border); border-radius: 999px; white-space: nowrap; }
+.music-view-toolbar button[aria-pressed=true] { background: var(--ui-primary); color: var(--ui-on-primary); border-color: var(--ui-primary); }
+.music-view-toolbar button:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.music-player-shell-expanded > .music-stage { width: min(1280px, calc(100% - 2rem)); margin: 0 auto 2rem; }
 .music-player-shell-expanded .music-player-inner { min-height: 7rem; padding-top: 1.25rem; padding-bottom: 1.25rem; }
 .music-player-shell-expanded .music-player-details { max-height: none; overflow: visible; padding-bottom: 2rem; }
 .music-player-shell-expanded .music-player-detail-card { min-height: calc(100vh - 10rem); padding: clamp(1rem, 3vw, 2.5rem); }
@@ -562,5 +576,92 @@ a:hover { color: var(--ui-primary, var(--cyan)); }
 @media (max-width: 900px) { .creator-layout { grid-template-columns: minmax(0, 1fr); } .creator-guide { position: static; } .creator-guide-card { display: none; } .creator-art { width: 180px; } }
 @media (max-width: 600px) { .creator-hero { padding: 1.5rem; } .creator-art { display: none; } .creator-section, .creator-submit { padding: 1rem; } .creator-identity { grid-template-columns: 1fr; gap: .7rem; } }
 @keyframes click-ripple { to { width: 72px; height: 72px; opacity: 0; border-color: var(--ripple-color, var(--violet)); } }
-@media (max-width: 720px) { .page-container { width: min(100% - 1rem, 1320px); padding-top: 1.35rem; } .navbar-center { display: none; } .glass-card:hover { transform: none; } }
+@media (max-width: 720px) { .page-container { width: min(100% - 1rem, 1320px); padding-top: 1.35rem; } .glass-card:hover { transform: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Compact introductions leave room for the actual page content. */
+.site-shell :is(.page-container > header,.multi-agent-hero,.chat-page-hero,.creator-hero,.blog-compose-header) { margin-bottom:1rem; padding-block:.75rem; }
+.site-shell :is(.page-container > header,.multi-agent-hero,.chat-page-hero,.creator-hero,.blog-compose-header) h1 { font-size:clamp(1.3rem,2.2vw,1.7rem); line-height:1.4; margin-block:.25rem; }
+.site-shell :is(.page-container > header,.multi-agent-hero,.chat-page-hero,.creator-hero,.blog-compose-header) p { font-size:.75rem; line-height:1.65; margin-top:.2rem; }
+.site-shell .creator-art { width:140px; max-height:90px; }
+.site-shell .creator-tags { margin-top:.5rem; gap:.35rem; }
+.site-shell .creator-tags span { padding:.15rem .55rem; font-size:.65rem; }
+.site-shell .music-page > div:first-child { margin-bottom:1rem; }
+.site-shell .music-page > div:first-child h1 { font-size:1.7rem; }
+.site-shell .music-page > div:first-child p { font-size:.75rem; }
+.site-shell .blog-compose-grid > .collapsible-panel { position:sticky; top:6rem; }
+@media(max-width:1000px) { .site-shell .blog-compose-grid > .collapsible-panel { position:static; } }
+
+/* Expanded playback keeps only controls and lyrics; song metadata stays in the compact dock. */
+.music-player-shell-expanded .music-player-inner {grid-template-columns:minmax(0,1fr) auto;min-height:5.5rem;padding-block:.65rem}
+.music-player-shell-expanded .music-player-center {grid-column:1;grid-row:1}
+.music-player-shell-expanded .music-player-actions {grid-column:2;grid-row:1}
+
+/* Full-viewport listening stage, with controls revealed only on interaction. */
+html:has(.music-player-shell-expanded) {overflow:hidden}
+.music-player-dock:has(.music-player-shell-expanded) {z-index:120}
+.site-shell .music-player-shell-expanded {overflow:hidden;user-select:none;-webkit-user-select:none;isolation:isolate}
+.site-shell .music-player-shell-expanded :is(input,textarea) {user-select:text;-webkit-user-select:text}
+.site-shell .music-player-shell-expanded img {-webkit-user-drag:none}
+.site-shell .music-player-shell-expanded > .music-stage {position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;border:0;border-radius:0}
+.site-shell .music-player-shell-expanded > .music-stage .music-stage-body {height:100%;min-height:0;padding:clamp(3.5rem,7dvh,5rem) clamp(1rem,5vw,5rem);grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.site-shell .music-player-shell-expanded .music-stage-visual {width:min(100%,580px,max(260px,calc(100dvh - 240px)))}
+.site-shell .music-player-shell-expanded .music-stage-copy {min-height:0;max-height:100%;overflow:hidden}
+.site-shell .music-player-shell-expanded .music-stage-lines {max-height:calc(100dvh - 190px);font-size:clamp(1rem,1.8vw,1.35rem)}
+.site-shell .music-player-shell-expanded > :is(.music-view-toolbar,.music-player-inner,.music-player-room-strip) {position:absolute;z-index:8;opacity:0;pointer-events:none;transition:opacity .2s;color:var(--player-text);background:var(--player-bg);border:1px solid var(--player-border);border-radius:1rem;box-shadow:0 8px 35px #0002}
+.site-shell .music-player-shell-expanded > .music-view-toolbar {top:12px;left:12px;right:auto;padding:.45rem;justify-content:flex-start}
+.site-shell .music-player-shell-expanded > .music-player-inner {bottom:max(12px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(100% - 24px,1000px);min-height:0;padding:.6rem 1rem}
+.site-shell .music-player-shell-expanded > .music-player-room-strip {top:72px;left:12px;max-width:calc(100% - 24px)}
+.site-shell .music-player-shell-expanded.chrome-visible > :is(.music-view-toolbar,.music-player-inner,.music-player-room-strip),.music-player-shell-expanded > :is(.music-view-toolbar,.music-player-inner,.music-player-room-strip):has(:focus-visible),.music-player-shell-expanded > :is(.music-view-toolbar,.music-player-inner,.music-player-room-strip):hover {opacity:1;pointer-events:auto}
+.site-shell .music-player-shell-expanded.chrome-visible > .music-stage .music-stage-top {opacity:1}
+.site-shell .music-player-shell-expanded.chrome-visible > .music-stage .stage-options {pointer-events:auto}
+.site-shell .music-player-shell-expanded > .music-player-error {position:absolute;bottom:120px;left:12px;right:12px;z-index:10;background:var(--player-bg);padding:1rem;border-radius:.75rem}
+.site-shell .music-player-shell-expanded .music-player-queue {z-index:12;top:auto;bottom:115px;max-height:min(55dvh,450px)}
+.site-shell .music-player-shell-expanded > .music-player-details {position:absolute;inset:0;max-width:none;width:100%;padding:4rem clamp(1rem,6vw,8rem) 7rem}
+.site-shell .music-player-shell-expanded .music-player-detail-card {min-height:0;height:100%}
+.site-shell .music-player-shell-expanded .music-player-lyrics-text {max-height:calc(100dvh - 260px)}
+@media(max-width:700px){
+ .site-shell .music-player-shell-expanded > .music-stage .music-stage-body {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:.65rem;padding:4.5rem 1rem 6rem}
+ .site-shell .music-player-shell-expanded .music-stage-visual {width:min(62vw,260px,30dvh);gap:.5rem;padding:0}
+ .site-shell .music-player-shell-expanded .music-stage-copy {height:100%;width:100%}
+ .site-shell .music-player-shell-expanded .music-stage-lines {height:100%;max-height:100%;padding-block:.5rem;gap:.55rem}
+ .site-shell .music-player-shell-expanded .music-stage-lines button {font-size:1rem;line-height:1.7}
+ .site-shell .music-player-shell-expanded > .music-view-toolbar {left:8px;top:8px;font-size:.65rem;max-width:calc(100% - 16px)}
+ .site-shell .music-player-shell-expanded .music-stage-top {padding-top:3.3rem;min-height:100px}
+ .site-shell .music-player-shell-expanded .music-stage-settings {top:144px;max-height:calc(100% - 156px)}
+}
+@media(prefers-reduced-motion:reduce){.music-player-shell-expanded > :is(.music-view-toolbar,.music-player-inner,.music-player-room-strip) {transition:none}}
+@media(max-height:520px) and (min-width:701px){
+ .site-shell .music-player-shell-expanded > .music-stage .music-stage-body {padding:2.75rem 1.25rem 5rem}
+ .site-shell .music-player-shell-expanded .music-stage-visual {width:min(40vw,max(120px,calc(100dvh - 200px)));gap:.5rem}
+ .site-shell .music-player-shell-expanded .music-stage-lines {max-height:calc(100dvh - 140px)}
+}
+@media(max-height:520px) and (max-width:700px){
+ .site-shell .music-player-shell-expanded .music-stage-visual {display:none}
+ .site-shell .music-player-shell-expanded > .music-stage .music-stage-body {grid-template-rows:minmax(0,1fr)}
+}
+
+/* The focused vocabulary view scrolls as one page inside the viewport. */
+html.vocabulary-battle-active, html.vocabulary-battle-active body {width:100%;height:100%;overflow:hidden}
+html.vocabulary-battle-active .site-content {position:fixed;inset:0;z-index:145;min-height:0;padding:0;overflow:auto;overscroll-behavior:contain;background:var(--ui-control,#101725)}
+html.vocabulary-battle-active .app-navigation-content > .site-navbar,
+html.vocabulary-battle-active .app-sidebar,
+html.vocabulary-battle-active .sidebar-scrim,
+html.vocabulary-battle-active .music-player-dock {display:none!important}
+html.vocabulary-battle-active .app-navigation-content,
+html.vocabulary-battle-active .app-navigation-main {margin:0!important;min-height:0}
+html.vocabulary-battle-active .app-navigation-main > div {min-height:0!important;overflow:visible!important}
+
+.site-shell .oauth-login {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-color: var(--ui-border);
+  background: var(--ui-control);
+}
+.site-shell .oauth-login:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 3px; }
+.site-shell .oauth-login:not(:disabled):hover {
+  border-color: var(--ui-primary);
+  background: color-mix(in srgb, var(--ui-primary) 12%, var(--ui-control));
+}

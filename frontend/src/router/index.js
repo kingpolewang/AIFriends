@@ -10,9 +10,11 @@ import ProfileIndex from "@/views/user/profile/ProfileIndex.vue";
 import {useUserStore} from "@/stores/user.js";
 import UpdateCharacter from "@/views/create/character/UpdateCharacter.vue";
 import { ref } from 'vue'
+import { clearRouteRecovery, isRouteAssetError, recoverRouteAsset } from './recovery.js'
 
 export const routeLoading = ref(false)
 export const routeError = ref('')
+export const failedRoute = ref(null)
 
 
 // 静态资源位于 /static/frontend/，但网站页面路由仍然位于域名根路径。
@@ -21,6 +23,9 @@ export const routeError = ref('')
 const router = createRouter({
   history: createWebHistory('/'),
   routes: [
+    { path: '/vocabulary', name: 'vocabulary-index', component: () => import('@/views/vocabulary/VocabularyIndex.vue'), meta: { needLogin: true, keepOnQueryChange: true } },
+    { path: '/cinema', name: 'cinema-index', component: () => import('@/views/cinema/CinemaIndex.vue'), meta: { needLogin: true } },
+    { path: '/music/share/:song_id', name: 'song-share', component: () => import('@/views/music/SongShare.vue'), meta: { needLogin: false } },
     {
       path: '/',
       component: HomepageIndex,
@@ -36,6 +41,12 @@ const router = createRouter({
       meta: {
         needLogin: true,
       },
+    },
+    {
+      path: '/friend/voice/:friendId/',
+      name: 'friend-voice-call',
+      component: () => import('@/views/friend/FriendVoiceCall.vue'),
+      meta: { needLogin: true },
     },
     {
       path: '/create/',
@@ -68,6 +79,7 @@ const router = createRouter({
       name: 'user-account-login-index',
       meta: {
         needLogin: false,
+        keepOnQueryChange: true,
       },
     },
     {
@@ -92,6 +104,7 @@ const router = createRouter({
       name: 'user-profile-index',
       meta: {
         needLogin: true,
+        keepOnQueryChange: true,
       },
     },
       // router/index.js    博客模块
@@ -135,24 +148,33 @@ const router = createRouter({
       component: () => import('@/views/music/OnlineChat3.vue'),
       meta: { needLogin: true }
     },
+    { path: '/:pathMatch(.*)*', component: NotFoundIndex },
   ],
 })
 
-router.beforeEach((to, from) => {
+router.beforeEach(to => {
   routeLoading.value = true
   routeError.value = ''
+  failedRoute.value = null
   const user = useUserStore()
   if (to.meta.needLogin && user.hasPulledUserInfo && !user.isLogin()) {
     return {
-      name: 'user-account-login-index'
+      name: 'user-account-login-index', query: { redirect: to.fullPath }
     }
   }
   return true
 })
-router.afterEach(() => { routeLoading.value = false })
-router.onError((error) => {
+router.afterEach((to, _from, failure) => {
+  routeLoading.value = false
+  if (!failure) clearRouteRecovery(to.fullPath)
+})
+router.onError((error, to) => {
   console.error('路由加载失败', error)
   routeLoading.value = false
+  const target = to?.fullPath
+  const asset = isRouteAssetError(error)
+  if (import.meta.env.PROD && recoverRouteAsset(error, target)) return
+  failedRoute.value = {target, asset}
   routeError.value = '页面加载失败，请重试'
 })
 

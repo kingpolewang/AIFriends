@@ -46,7 +46,10 @@ export async function streamFriendReply(body, { signal, onEvent }) {
 export function friendHistoryMessages(records, existing = []) {
   const known = new Set(existing.map(item => item.id))
   return [...records].reverse().flatMap(item => [
-    { id: `history-${item.id}-user`, role: 'user', content: item.user_message || '', created_at: item.created_at },
-    { id: `history-${item.id}-ai`, role: 'ai', content: item.output || '', created_at: item.created_at },
+    { id: `history-${item.id}-user`, role: 'user', source: item.source || 'text', content: item.user_message || '', created_at: item.created_at },
+    ...(item.output?.trim() ? [{
+      id: `history-${item.id}-ai`, messageId: item.id, role: 'ai', source: item.source || 'text',
+      content: item.output, created_at: item.created_at,
+    }] : []),
   ]).filter(item => !known.has(item.id))
 }

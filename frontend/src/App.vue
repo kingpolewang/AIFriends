@@ -1,15 +1,22 @@
 <script setup>
 import NavBar from "@/components/navbar/NavBar.vue";
-import { onMounted, onBeforeUnmount, onErrorCaptured, watch } from "vue";
+import { onMounted, onBeforeUnmount, onErrorCaptured, ref, watch } from "vue";
 import { useUserStore } from "@/stores/user.js";
 import api from "@/js/http/api.js";
 import { useRoute, useRouter } from "vue-router";
-import { routeError, routeLoading } from "@/router/index.js";
+import { failedRoute, routeError, routeLoading } from "@/router/index.js";
+import { viewKey } from '@/router/recovery.js'
+import { isOAuthSuccess, oauthCallback } from '@/js/utils/oauth_login.js'
+import { useMusicStore } from '@/stores/music.js'
 import MusicPlayer from "@/components/music/MusicPlayer.vue";
 
 const user = useUserStore()
+const music = useMusicStore()
 const route = useRoute()
 const router = useRouter()
+const renderVersion = ref(0)
+const authError = ref('')
+let restoringSession = false
 const fontCss = (font) => ({
   'Noto Sans SC': "'Noto Sans SC', sans-serif",
   'Noto Serif SC': "'Noto Serif SC', serif",
@@ -30,7 +37,7 @@ const fontCss = (font) => ({
 }[font] || "'Noto Sans SC', sans-serif")
 function showClickEffect(event) {
   const target = event.target.closest('button, a, [role="button"]')
-  if (!target) return
+  if (!target || target.closest('.vocab-page, .battle')) return
   const ripple = document.createElement('span')
   ripple.className = 'click-ripple'
   ripple.style.setProperty('--ripple-color', getComputedStyle(document.querySelector('.site-shell')).getPropertyValue('--cyan').trim())
@@ -40,29 +47,69 @@ function showClickEffect(event) {
   window.setTimeout(() => ripple.remove(), 600)
 }
 
-watch(() => route.fullPath, () => { routeError.value = '' })
 onErrorCaptured((error, instance, info) => {
   console.error('页面渲染失败', error, info)
+  failedRoute.value = null
   routeError.value = '页面加载失败，请重试'
   return false
 })
 
-onMounted(async () => {
-  document.addEventListener('pointerdown', showClickEffect)
+async function retryRoute() {
+  const failure = failedRoute.value
+  if (failure?.target && failure.asset && import.meta.env.PROD) {
+    if (failure.target === route.fullPath) window.location.reload()
+    else window.location.assign(router.resolve(failure.target).href)
+    return
+  }
+  failedRoute.value = null
+  routeError.value = ''
+  if (failure?.target && failure.target !== route.fullPath) {
+    await router.push(failure.target).catch(() => {})
+  } else {
+    renderVersion.value++
+  }
+}
+
+async function restoreSession() {
+  if (restoringSession || user.hasPulledUserInfo) return
+  restoringSession = true
+  authError.value = ''
+  // OAuth returns in a new page load. The browser's URL is available before the router is ready.
+  const oauthReturn = /^\/user\/account\/login\/?$/.test(window.location.pathname) &&
+    isOAuthSuccess(oauthCallback(Object.fromEntries(new URLSearchParams(window.location.search))))
   try {
-    const res = await api.get('/api/user/account/get_user_info/')
+    if (oauthReturn) {
+      user.setAccessToken('')
+      const { data } = await api.post('/api/user/account/refresh_token/', {}, {timeout: 8000, skipAuthRefresh: true})
+      if (data?.result !== 'success' || typeof data.access !== 'string' || !data.access) {
+        throw new Error('OAuth login session could not be restored')
+      }
+      user.setAccessToken(data.access)
+    }
+    const res = await api.get('/api/user/account/get_user_info/', {timeout: 8000, skipAuthRefresh: oauthReturn})
     if (res.data.result === 'success') {
       user.setUserInfo(res.data)
+    } else if (!user.isLogin()) {
+      authError.value = '暂时无法验证登录状态'
     }
   } catch (err) {
-    // 未登录用户首次打开页面时，获取用户信息返回 401 是正常状态。
-    if (err?.response?.status !== 401) console.error("Auth failed", err)
+    if (err?.response?.status !== 401 && !user.isLogin()) authError.value = '暂时无法验证登录状态'
   } finally {
-    user.setHasPulledUserInfo(true)
-    if (route.meta.needLogin && !user.isLogin()) {
-      router.replace({ name: 'user-account-login-index' })
-    }
+    if (oauthReturn && !user.isLogin()) user.setAccessToken('')
+    restoringSession = false
+    if (oauthReturn || !authError.value) user.setHasPulledUserInfo(true)
   }
+}
+
+watch([() => user.hasPulledUserInfo, () => user.isLogin(), () => route.fullPath], ([resolved, signedIn]) => {
+  if (resolved && !signedIn && route.meta.needLogin) {
+    void router.replace({ name: 'user-account-login-index', query: { redirect: route.fullPath } }).catch(() => {})
+  }
+}, {flush: 'post'})
+
+onMounted(() => {
+  document.addEventListener('pointerdown', showClickEffect)
+  void restoreSession()
 })
 onBeforeUnmount(() => document.removeEventListener('pointerdown', showClickEffect))
 </script>
@@ -83,23 +130,30 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', showClickEffec
     </div>
 
     <div v-if="routeLoading" class="route-loading-bar"></div>
-    <div class="site-content">
+    <div class="site-content" :inert="music.showDetails" :aria-hidden="music.showDetails ? 'true' : undefined">
       <NavBar>
         <div class="min-h-[calc(100vh-64px)] overflow-x-clip">
           <RouterView v-slot="{ Component, route: viewRoute }">
-            <transition name="fade" mode="out-in">
-              <Suspense timeout="0">
-                <component v-if="!viewRoute.meta.needLogin || (user.hasPulledUserInfo && user.isLogin())" :is="Component" :key="viewRoute.fullPath" />
-                <div v-else class="route-skeleton" role="status"><span class="loading loading-spinner"></span><span>正在验证登录状态…</span></div>
+              <Suspense v-if="Component && (!viewRoute.meta.needLogin || user.isLogin())" :key="`${viewKey(viewRoute)}:${renderVersion}`" timeout="0">
+                <component :is="Component" />
                 <template #fallback>
                   <div class="route-skeleton" role="status"><span class="loading loading-spinner"></span><span>正在加载页面…</span></div>
                 </template>
               </Suspense>
-            </transition>
+              <div v-else-if="!routeError" class="route-skeleton" :role="authError ? 'alert' : 'status'">
+                <template v-if="authError && Component">
+                  <span>{{ authError }}</span>
+                  <button type="button" class="btn btn-sm btn-primary" @click="restoreSession">重试</button>
+                </template>
+                <template v-else>
+                  <span class="loading loading-spinner" aria-hidden="true"></span>
+                  <span>{{ Component ? '正在验证登录状态…' : '正在加载页面…' }}</span>
+                </template>
+              </div>
           </RouterView>
           <div v-if="routeError" class="route-error-card" role="alert">
             <strong>{{ routeError }}</strong>
-            <button class="btn btn-sm btn-primary" @click="router.go(0)">重新加载</button>
+            <button class="btn btn-sm btn-primary" @click="retryRoute">重试</button>
           </div>
         </div>
       </NavBar>
@@ -107,12 +161,3 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', showClickEffec
     <MusicPlayer />
   </div>
 </template>
-
-<style>
-.fade-enter-active, .fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-.fade-enter-from, .fade-leave-to {
-  opacity: 0;
-}
-</style>

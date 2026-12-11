@@ -9,7 +9,7 @@ test('blog tags normalize separators and duplicates without silently truncating 
 })
 test('valid local drafts round trip and damaged or oversized drafts do not erase a page', () => {
   const original = { title: '我的文章', content: '$x^2$\n\n```tmux\ntmux ls\n```', tags: ['技术'], updatedAt: 1234, coverName: '封面.png' }
-  assert.deepEqual(parseBlogDraft(JSON.stringify(original)), { ...original, isPublic: true })
+  assert.deepEqual(parseBlogDraft(JSON.stringify(original)), { ...original, isPublic: true, draftId: '', coverUrl: '' })
   assert.equal(parseBlogDraft(JSON.stringify({ ...original, isPublic: false })).isPublic, false)
   for (const raw of ['bad json', '{}', 'null', '{"title":3,"content":"x"}', JSON.stringify({title:'x',content:'a'.repeat(2000001)})]) assert.equal(parseBlogDraft(raw), null)
 })

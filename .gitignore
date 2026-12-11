@@ -9,3 +9,6 @@ static/
 backend/web/documents/lancedb_storage
 backend/web/documents/data.txt
 frontend/public/vad/
+backend/private/
+backend/var/
+.tmp-media-tests/

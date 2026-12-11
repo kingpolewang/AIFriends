@@ -11,7 +11,7 @@ export function parseBlogDraft(raw) {
     if (!value || typeof value.title !== 'string' || typeof value.content !== 'string' || value.content.length > 2000000) return null
     return { title: value.title.slice(0, 100), content: value.content,
       tags: addBlogTags([], Array.isArray(value.tags) ? value.tags.filter(tag => typeof tag === 'string').join(',') : ''),
-      updatedAt: Number(value.updatedAt) || 0, coverName: typeof value.coverName === 'string' ? value.coverName : '', isPublic: value.isPublic !== false }
+      draftId: /^[a-f0-9-]{36}$/i.test(value.draftId || '') ? value.draftId : '', coverUrl: /^https?:\/\//.test(value.coverUrl || '') ? value.coverUrl : '', updatedAt: Number(value.updatedAt) || 0, coverName: typeof value.coverName === 'string' ? value.coverName : '', isPublic: value.isPublic !== false }
   } catch { return null }
 }
 

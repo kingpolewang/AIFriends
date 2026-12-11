@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
     <div v-if="isSpeaking" class="flex items-center justify-center gap-1 h-6 flex-1">
       <div
         v-for="i in 32" :key="i"
-        class="w-0.5 bg-blue-400 rounded-full animate-wave"
+        class="mic-wave-bar animate-wave"
         :style="{ animationDelay: `${i * 0.1}s` }">
 
       </div>
@@ -108,6 +108,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .friend-microphone { display: flex; align-items: center; min-height: 90px; padding: 1rem; color: var(--ui-text); background: var(--ui-control); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm, .7rem); font-size: .8rem; }
+.mic-wave-bar {width:3px;border-radius:3px;background:var(--ui-primary)}
+@media(prefers-reduced-motion:reduce){.friend-microphone .animate-wave {animation:none;height:12px}}
 .animate-wave {
   height: 4px;
   animation: wave-animation 0.6s ease-in-out infinite alternate;

@@ -1,55 +1,221 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { normalizeSearch } from '@/js/utils/search.js'
+import { usePagedSearch } from '@/js/utils/paged_search.js'
+import { useMusicStore } from '@/stores/music.js'
 import api from '@/js/http/api.js'
 import ChatField from '@/components/character/chat_field/ChatField.vue'
+import ChatIcon from '@/components/character/chat_field/ChatIcon.vue'
 
-const friends = ref([]), loading = ref(false), hasMore = ref(true), error = ref(''), query = ref('')
-const selected = ref(null), chat = ref(null)
-const removing = ref(null)
-let controller, disposed = false, offset = 0
-const visible = computed(() => { const text = query.value.trim().toLocaleLowerCase(); return text ? friends.value.filter(friend => `${friend.character.name} ${friend.character.profile || ''}`.toLocaleLowerCase().includes(text)) : friends.value })
-async function loadMore() {
-  if (loading.value || !hasMore.value) return
-  loading.value = true; error.value = ''; controller = new AbortController()
+const route=useRoute(), router=useRouter(), music=useMusicStore()
+const query=computed(()=>normalizeSearch(route.query.q)), searchDraft=ref(query.value)
+const routeFriendId=computed(()=>String(route.query.friend_id || ''))
+const {items:friends,loading,hasMore,error,loadMore,reload,remove:removeRow}=usePagedSearch({
+  url:'/api/friend/get_list/', key:'friends', sources:[query], params:()=>({q:query.value}),
+})
+const selected=ref(null),chat=ref(null),removing=ref(null),listHidden=ref(false)
+const linkedFriendLoading = ref(false)
+const displayedFriends = computed(() => {
+  const rows = friends.value
+  if (!query.value && selected.value && !rows.some(row => row.id === selected.value.id)) return [selected.value, ...rows]
+  return rows
+})
+let searchTimer, closedByUser = false, disposed = false, linkedRequest
+watch(()=>route.query.q,value=>{searchDraft.value=normalizeSearch(value)})
+watch([friends, () => friends.value.length], () => {
+  if (selected.value) {
+    const fresh = friends.value.find(row => row.id === selected.value.id)
+    if (fresh) selected.value = fresh
+  } else if (!closedByUser && !linkedFriendLoading.value && friends.value.length) {
+    selected.value = friends.value[0]
+  }
+})
+watch(routeFriendId, async value => {
+  linkedRequest?.abort()
+  if (!/^\d+$/.test(value)) {
+    linkedFriendLoading.value = false
+    return
+  }
+  closedByUser = false
+  const controller = new AbortController()
+  linkedRequest = controller
+  linkedFriendLoading.value = true
   try {
-    const { data } = await api.get('/api/friend/get_list/', { params: { items_count: offset }, signal: controller.signal, timeout: 15000 })
-    if (disposed) return
-    if (data.result !== 'success') throw new Error(data.result)
-    const rows = Array.isArray(data.friends) ? data.friends : [], known = new Set(friends.value.map(item => item.id))
-    friends.value.push(...rows.filter(item => !known.has(item.id))); offset += rows.length; hasMore.value = rows.length === 20
-  } catch (problem) { if (!disposed && problem.code !== 'ERR_CANCELED') error.value = problem.message || '好友加载失败，请重试' }
-  finally { if (!disposed) loading.value = false }
+    const { data } = await api.get('/api/friend/get_list/', {
+      params: { friend_id: value }, signal: controller.signal, timeout: 15000,
+    })
+    if (controller.signal.aborted) return
+    if (data.result !== 'success' || !data.friends?.length) throw new Error('找不到此好友')
+    const linked = data.friends[0]
+    selected.value = friends.value.find(row => row.id === linked.id) || linked
+  } catch (problem) {
+    if (!controller.signal.aborted) error.value = problem.response?.data?.result || problem.message
+  } finally {
+    if (!controller.signal.aborted) {
+      linkedFriendLoading.value = false
+      if (!selected.value && !closedByUser) selected.value = friends.value[0] || null
+    }
+  }
+}, { immediate: true })
+function open(friend) {
+  linkedRequest?.abort()
+  linkedFriendLoading.value = false
+  closedByUser = false
+  selected.value = friend
 }
-async function open(friend) { selected.value = friend; await nextTick(); await chat.value.showModal() }
+function closeConversation() {closedByUser=true;selected.value=null;listHidden.value=false}
+function search() {
+  clearTimeout(searchTimer)
+  const q=normalizeSearch(searchDraft.value)
+  if((q===query.value && !routeFriendId.value) || disposed) return
+  const values={...route.query};delete values.friend_id;if(q)values.q=q;else delete values.q
+  void router.replace({name:route.name,params:route.params,query:values}).catch(()=>{})
+}
+function queueSearch(event) {clearTimeout(searchTimer);if(!event.isComposing)searchTimer=setTimeout(search,300)}
+function beginComposition() {clearTimeout(searchTimer)}
+function preview(friend) {return friend.last_message || friend.character.profile || '从一句你好开始'}
+const shanghaiDate = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric'})
+const shanghaiTime = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit'})
+const shanghaiMonthDay = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric'})
+function lastTime(value) {
+  if(!value)return ''
+  const date=new Date(value);if(Number.isNaN(date.getTime()))return ''
+  return shanghaiDate.format(date)===shanghaiDate.format(new Date()) ? shanghaiTime.format(date) : shanghaiMonthDay.format(date)
+}
+function onMessage({friendId,preview,updatedAt}) {
+  const row = displayedFriends.value.find(item => item.id === friendId)
+  if (row) { row.last_message = preview; row.updated_at = updatedAt }
+}
 async function remove(friend) {
-  if (removing.value !== null || loading.value) return
-  if (!confirm(`移除与「${friend.character.name}」的好友关系？`)) return
-  removing.value = friend.id
-  try { const { data } = await api.post('/api/friend/remove/', { friend_id: friend.id }); if (data.result !== 'success') throw new Error(data.result); friends.value = friends.value.filter(item => item.id !== friend.id); offset = Math.max(0, offset - 1) }
-  catch (problem) { error.value = problem.message || '移除失败，请重试' }
-  finally { removing.value = null }
+  if(removing.value!==null)return
+  if(!confirm(`移除「${friend.character.name}」并删除与此好友的对话记录？`))return
+  removing.value=friend.id
+  try {
+    const {data}=await api.post('/api/friend/remove/',{friend_id:friend.id})
+    if(data.result!=='success')throw new Error(data.result)
+    if(disposed)return
+    chat.value?.forgetConversation(friend.id)
+    if(selected.value?.id===friend.id)closeConversation()
+    removeRow(friend.id)
+  } catch(problem) {if(!disposed)error.value=problem.response?.data?.result || problem.message || '移除失败，请重试'}
+  finally {if(!disposed)removing.value=null}
 }
-onMounted(loadMore)
-onBeforeUnmount(() => { disposed = true; controller?.abort() })
+onBeforeUnmount(()=>{disposed=true;clearTimeout(searchTimer);linkedRequest?.abort()})
 </script>
 
 <template>
-  <div class="page-container friend-lounge"><header class="friend-lounge-header"><div><p class="friend-eyebrow">YOUR LITTLE LOUNGE</p><h1>好友 · 聊天空间</h1><p>留一个安静的角落，给每一次认真交流。</p></div><RouterLink :to="{ name: 'homepage-index' }" class="btn btn-primary btn-sm">发现更多角色 ↗</RouterLink></header><div class="friend-lounge-bar"><label><span aria-hidden="true">⌕</span><input v-model="query" type="search" placeholder="搜索已加载好友的名字或介绍" aria-label="搜索好友" /></label><span>{{ friends.length }} 位好友</span></div><div v-if="error" class="friend-lounge-alert" role="alert">{{ error }}<button type="button" @click="loadMore">重新加载</button></div><div class="friend-lounge-grid"><article v-for="friend in visible" :key="friend.id" class="friend-lounge-card"><div class="friend-card-cover" :style="friend.character.background_image ? { backgroundImage: `url(${JSON.stringify(friend.character.background_image)})` } : {}"><button type="button" class="friend-remove" :disabled="removing !== null || loading" :aria-label="`移除好友 ${friend.character.name}`" @click="remove(friend)">×</button></div><div class="friend-card-copy"><img v-if="friend.character.photo" :src="friend.character.photo" alt="" loading="lazy" /><h2>{{ friend.character.name }}</h2><p>{{ friend.character.profile || '还没有留下介绍，去聊聊吧。' }}</p><button type="button" class="btn btn-primary btn-sm" @click="open(friend)">开始聊天 <span aria-hidden="true">↗</span></button></div></article></div><div v-if="!loading && !visible.length" class="friend-lounge-empty"><span>☁</span><h2>{{ query ? '暂时没有匹配的好友' : '从一句你好开始' }}</h2><p>{{ query ? '试试其他关键词，或继续加载更多好友。' : '在首页选择喜欢的角色，开启你们的第一段对话。' }}</p><RouterLink v-if="!query" :to="{ name: 'homepage-index' }" class="btn btn-outline btn-sm">去发现角色</RouterLink></div><div class="friend-more"><button v-if="hasMore" type="button" class="btn btn-outline btn-sm" :disabled="loading" @click="loadMore">{{ loading ? '正在加载…' : '加载更多好友' }}</button><span v-else>这里是你的全部好友</span></div><ChatField ref="chat" :friend="selected" /></div>
+  <main class="page-container friend-lounge" :style="{ '--friend-player-offset': music.current ? '120px' : '0px' }">
+    <section class="friend-workspace" :class="{ 'has-selection': selected, 'list-hidden': listHidden }" aria-label="好友聊天">
+      <aside class="friend-sessions" aria-label="好友会话列表">
+        <header class="friend-sessions-heading">
+          <h1>消息</h1>
+          <div class="friend-list-tools">
+            <button type="button" class="friend-icon-button" :disabled="loading" title="刷新好友列表" aria-label="刷新好友列表" @click="reload">
+              <ChatIcon name="refresh" />
+            </button>
+            <button v-if="selected" type="button" class="friend-icon-button friend-hide-list" title="隐藏会话列表" aria-label="隐藏会话列表" @click="listHidden = true">
+              <ChatIcon name="back" />
+            </button>
+          </div>
+        </header>
+        <form class="friend-list-search" @submit.prevent="search">
+          <input v-model="searchDraft" type="search" aria-label="搜索好友" placeholder="搜索好友"
+            @input="queueSearch" @compositionstart="beginComposition" @compositionend="queueSearch" />
+          <button v-if="searchDraft" type="button" aria-label="清除好友搜索" @click="searchDraft = ''; search()"><ChatIcon name="close" /></button>
+        </form>
+        <div v-if="error" class="friend-list-error" role="alert">
+          <span>{{ error }}</span><button type="button" @click="reload">重试</button>
+        </div>
+        <div class="friend-session-scroll">
+          <article v-for="friend in displayedFriends" :key="friend.id" class="friend-session-row" :class="{ 'is-active': selected?.id === friend.id }">
+            <button type="button" class="friend-session-select" :aria-label="`与${friend.character.name}聊天`"
+              :aria-current="selected?.id === friend.id ? 'true' : undefined" @click="open(friend)">
+              <img v-if="friend.character.photo" :src="friend.character.photo" alt="" loading="lazy" />
+              <span v-else class="friend-session-initial">{{ friend.character.name.slice(0, 1) }}</span>
+              <span class="friend-session-copy">
+                <span class="friend-session-title"><strong>{{ friend.character.name }}</strong><time>{{ lastTime(friend.updated_at) }}</time></span>
+                <span class="friend-session-preview">{{ preview(friend) }}</span>
+              </span>
+            </button>
+            <details class="friend-session-menu">
+              <summary :aria-label="`${friend.character.name}的会话操作`"><ChatIcon name="more" /></summary>
+              <div><button type="button" :disabled="removing !== null" @click="remove(friend)">移除好友</button></div>
+            </details>
+          </article>
+          <p v-if="!loading && !displayedFriends.length" class="friend-list-empty">{{ query ? '没有找到匹配的好友' : '还没有会话' }}</p>
+          <div v-if="hasMore" class="friend-list-more">
+            <button type="button" :disabled="loading" @click="loadMore">{{ loading ? '加载中…' : '加载更多' }}</button>
+          </div>
+        </div>
+        <RouterLink :to="{ name: 'homepage-index' }" class="friend-discover-link">＋ 发现好友</RouterLink>
+      </aside>
+
+      <div class="friend-conversation">
+        <button v-if="listHidden" type="button" class="friend-show-list" @click="listHidden = false">显示会话列表</button>
+        <ChatField ref="chat" :friend="selected" embedded @close="closeConversation" @message="onMessage" />
+        <div v-if="!selected" class="friend-workspace-empty">
+          {{ loading || linkedFriendLoading ? '正在加载会话…' : '选择一位好友开始聊天' }}
+        </div>
+      </div>
+    </section>
+  </main>
 </template>
 
 <style scoped>
-.friend-lounge { color: var(--ui-text); }
-.friend-lounge-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding: 1.6rem 2rem; background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
-.friend-eyebrow { color: var(--ui-primary); font-size: .62rem; letter-spacing: .15em; } .friend-lounge-header h1 { font-size: clamp(1.6rem,3vw,2.1rem); font-weight: 700; margin: .55rem 0; } .friend-lounge-header div > p:last-child { color: var(--ui-muted); font-size: .8rem; }
-.friend-lounge-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; } .friend-lounge-bar label { display: flex; align-items: center; gap: .7rem; padding: .7rem 1rem; width: min(440px,80%); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm, .7rem); background: var(--ui-surface); } .friend-lounge-bar input { flex: 1; min-width: 0; background: transparent; color: var(--ui-text); border: 0; outline: 0; font-size: .8rem; } .friend-lounge-bar input::placeholder { color: var(--ui-muted); } .friend-lounge-bar > span { color: var(--ui-muted); font-size: .7rem; white-space: nowrap; }
-.friend-lounge-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(240px,1fr)); gap: 1.4rem; }
-.friend-lounge-card { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); overflow: hidden; min-width: 0; }
-.friend-card-cover { position: relative; height: 130px; background: linear-gradient(135deg,var(--ui-control),color-mix(in srgb,var(--ui-primary) 20%,var(--ui-control))); background-size: cover; background-position: center; }
-.friend-remove { position: absolute; right: .6rem; top: .6rem; width: 26px; height: 26px; border-radius: 50%; background: var(--ui-surface); color: var(--ui-text); border: 1px solid var(--ui-border); }
-.friend-card-copy { padding: 0 1.3rem 1.3rem; position: relative; } .friend-card-copy > img { position: relative; margin-top: -24px; width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--ui-surface); object-fit: cover; } .friend-card-copy h2 { font-weight: 650; font-size: 1.1rem; margin: .7rem 0 .5rem; overflow-wrap: anywhere; } .friend-card-copy > p { color: var(--ui-muted); font-size: .75rem; line-height: 1.9; height: 4.3rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin-bottom: 1.1rem; } .friend-card-copy > button { width: 100%; justify-content: space-between; }
-.friend-lounge-alert { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem; color: var(--ui-text); background: var(--ui-control); border: 1px solid var(--ui-border); border-radius: .7rem; margin-bottom: 1rem; font-size: .8rem; } .friend-lounge-alert button { color: var(--ui-primary); }
-.friend-more { display: flex; justify-content: center; padding: 2rem; color: var(--ui-muted); font-size: .7rem; }
-.friend-lounge-empty { text-align: center; padding: 4rem 1rem; color: var(--ui-muted); } .friend-lounge-empty > span { font-size: 3rem; color: var(--ui-primary); } .friend-lounge-empty h2 { font-size: 1.4rem; color: var(--ui-text); margin: 1rem 0; } .friend-lounge-empty p { font-size: .8rem; margin-bottom: 1rem; }
-.friend-lounge button:focus-visible, .friend-lounge a:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
-@media(max-width:600px) { .friend-lounge-header { padding: 1.2rem; gap: .8rem; } .friend-lounge-grid { grid-template-columns: repeat(auto-fill,minmax(210px,1fr)); gap: 1rem; } .friend-lounge-bar label { padding: .6rem; } .friend-lounge-bar input { font-size: .7rem; } }
+.friend-lounge { width: min(100%, 1360px); padding: .65rem clamp(.5rem, 2vw, 1.3rem) calc(.65rem + var(--friend-player-offset)) !important; color: var(--ui-text); }
+.friend-workspace {
+  display: grid; grid-template-columns: clamp(224px, 24vw, 286px) minmax(0, 1fr);
+  height: calc(100dvh - 86px - var(--friend-player-offset)); min-height: 360px; overflow: hidden;
+  background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius);
+}
+.friend-workspace.list-hidden { grid-template-columns: minmax(0, 1fr); }
+.list-hidden .friend-sessions { display: none; }
+.friend-sessions { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--ui-border); }
+.friend-sessions-heading { display: flex; align-items: center; justify-content: space-between; min-height: 55px; padding: .45rem .75rem; }
+.friend-sessions-heading h1 { font-weight: 650; font-size: .96rem; }
+.friend-list-tools { display: flex; gap: .2rem; }
+.friend-icon-button, .friend-session-menu summary { display: grid; place-items: center; width: 30px; height: 30px; border-radius: .5rem; color: var(--ui-muted); }
+.friend-icon-button:hover, .friend-session-menu summary:hover { color: var(--ui-text); background: var(--ui-control); }
+.friend-list-search { display: flex; align-items: center; margin: 0 .65rem .6rem; padding: .4rem .55rem; border-radius: .65rem; background: var(--ui-control); }
+.friend-list-search input { flex: 1; width: 100%; min-width: 0; border: 0; outline: none; color: var(--ui-text); background: transparent; font-size: .8rem; }
+.friend-list-search input::placeholder { color: var(--ui-muted); }
+.friend-list-search input::-webkit-search-cancel-button { display: none; }
+.friend-list-search:focus-within { outline: 1px solid var(--ui-primary); }
+.friend-list-search button { flex: none; color: var(--ui-muted); }
+.friend-session-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 .4rem .5rem; scrollbar-width: thin; }
+.friend-session-row { position: relative; margin-bottom: .15rem; border-radius: .7rem; }
+.friend-session-row:hover { background: var(--ui-control); }
+.friend-session-row.is-active { background: color-mix(in srgb, var(--ui-primary) 11%, var(--ui-surface)); }
+.friend-session-select { display: flex; align-items: center; gap: .5rem; width: 100%; text-align: left; padding: .58rem .5rem; border-radius: .7rem; }
+.friend-session-select img, .friend-session-initial { width: 37px; height: 37px; flex: 0 0 auto; object-fit: cover; border-radius: 50%; }
+.friend-session-initial { display: grid; place-items: center; color: var(--ui-primary); background: var(--ui-control); }
+.friend-session-copy { min-width: 0; flex: 1; }
+.friend-session-title { display: flex; align-items: center; justify-content: space-between; gap: .25rem; }
+.friend-session-title strong, .friend-session-preview { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.friend-session-title strong { font-size: .8rem; font-weight: 650; }
+.friend-session-title time { flex: none; font-size: .65rem; color: var(--ui-muted); }
+.friend-session-preview { display: block; padding-right: 1.45rem; color: var(--ui-muted); font-size: .72rem; }
+.friend-session-menu { position: absolute; right: .4rem; bottom: .22rem; }
+.friend-session-menu summary { width: 22px; height: 24px; list-style: none; cursor: pointer; }
+.friend-session-menu summary::-webkit-details-marker { display: none; }
+.friend-session-menu[open] { z-index: 2; }
+.friend-session-menu > div { position: absolute; right: 0; top: 100%; width: max-content; padding: .25rem; background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: .5rem; box-shadow: var(--ui-shadow); }
+.friend-session-menu button { padding: .4rem .55rem; font-size: .75rem; }
+.friend-session-menu button:hover { background: var(--ui-control); }
+.friend-list-empty, .friend-list-more, .friend-list-error { padding: .75rem; color: var(--ui-muted); font-size: .76rem; text-align: center; }
+.friend-list-error button { margin-left: .4rem; }
+.friend-discover-link, .friend-list-more button, .friend-list-error button { color: var(--ui-primary); }
+.friend-discover-link { padding: .65rem .75rem; border-top: 1px solid var(--ui-border); font-size: .8rem; }
+.friend-conversation { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.friend-workspace-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: .5rem; text-align: center; color: var(--ui-muted); font-size: .85rem; }
+.friend-show-list { align-self: flex-start; z-index: 1; padding: .45rem .75rem; color: var(--ui-primary); font-size: .75rem; }
+.friend-lounge :is(button, a, summary):focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+@media (max-width: 720px) {
+  .friend-workspace, .friend-workspace.list-hidden { grid-template-columns: minmax(0, 1fr); min-height: 320px; }
+  .friend-workspace.has-selection .friend-sessions { display: none; }
+  .friend-workspace:not(.has-selection) .friend-sessions { display: flex; }
+  .friend-workspace:not(.has-selection) .friend-conversation { display: none; }
+  .friend-hide-list, .friend-show-list { display: none; }
+}
 </style>

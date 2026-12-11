@@ -1,12 +1,10 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick, useTemplateRef } from "vue"
+import { ref, onMounted, onBeforeUnmount, useTemplateRef } from "vue"
 import api from "@/js/http/api.js"
-import Vditor from "vditor"
-import "vditor/dist/index.css"
-import { useUserStore } from "@/stores/user.js"
+import MarkdownComposer from '@/components/blog/MarkdownComposer.vue'
+import ImageUrlInput from '@/components/common/ImageUrlInput.vue'
 
 const blogs = ref([])
-const user = useUserStore()
 const itemsCount = ref(0)
 const editingId = ref(null)
 const submitting = ref(false)
@@ -23,17 +21,14 @@ const editCover = ref(null)
 const editCoverUrl = ref("")
 const editPublic = ref(true), visibilitySaving = ref(null)
 
-let vditor = null   // 只维护一个实例
-const renderTerminalBlock = (element, editor) => {
-  const code = element.querySelector('code')
-  if (code) code.classList.replace('language-tmux', 'language-bash')
-  Vditor.highlightRender({ enable: true, lineNumber: true, style: 'github-dark' }, element, editor.options.cdn)
-}
-
+const editDraftId = ref(crypto.randomUUID())
+const coverUrlBusy = ref(false), bodyImageBusy = ref(false)
 function handleSelectFile(e) {
   const file = e.target.files[0]
   if (!file) return
+  if (typeof file === 'string') { editCover.value = file; editCoverUrl.value = file; return }
 
+  if (editCoverUrl.value?.startsWith('blob:')) URL.revokeObjectURL(editCoverUrl.value)
   editCover.value = file
 
   // 本地预览（关键）
@@ -75,53 +70,15 @@ async function startEdit(blog) {
   editPublic.value = detail.is_public !== false
   editTags.value = detail.tags.join(",")
   editCover.value = null
+  editDraftId.value = crypto.randomUUID()
   editCoverUrl.value = detail.cover_photo
 
-  // 等 DOM 渲染出来
-  await nextTick()
-
-  // 销毁旧实例
-  vditor?.destroy()
-
-  // 创建新编辑器
-  vditor = new Vditor(`vditor-${blog.id}`, {
-    height: 400,
-    mode: "sv",
-    preview: {
-      hljs: { enable: true, lineNumber: true, style: 'github-dark' },
-      markdown: { toc: true, mathBlockPreview: true, codeBlockPreview: true, footnotes: true },
-      math: { engine: 'KaTeX', inlineDigit: false },
-    },
-    customRenders: [
-      { language: 'tmux', render: renderTerminalBlock },
-      { language: 'terminal', render: renderTerminalBlock },
-      { language: 'shell-session', render: renderTerminalBlock },
-    ],
-    placeholder: "编辑你的博客内容...",
-
-    after: () => {
-      vditor.setValue(editContent.value) // 回显内容
-    },
-
-    input: (value) => {
-      editContent.value = value
-    },
-
-    upload: {
-      url: "/api/blog/upload-image/",
-      fieldName: "file",
-      headers: {
-        Authorization: "Bearer " + user.accessToken,
-      },
-    },
-  })
   editingLoading.value = false
 }
 function cancelEdit() {
   editingId.value = null
   editCover.value = null
-  vditor?.destroy()
-  vditor = null
+  if (editCoverUrl.value?.startsWith('blob:')) URL.revokeObjectURL(editCoverUrl.value)
 }
 async function remove(id) {
   if (!confirm('确定删除这篇博客吗？删除后无法恢复。')) return
@@ -134,9 +91,10 @@ async function remove(id) {
 
 // 🚀 提交
 async function submitEdit(id) {
+  if (submitting.value || coverUrlBusy.value || bodyImageBusy.value) return
   submitting.value = true
 
-  const markdown = vditor?.getValue() || ""
+  const markdown = editContent.value
 
   const formData = new FormData()
   formData.append("blog_id", id)
@@ -148,6 +106,7 @@ async function submitEdit(id) {
     if (t.trim()) formData.append("tags", t.trim())
   })
 
+  formData.append('draft_id', editDraftId.value)
   if (editCover.value) formData.append("cover_photo", editCover.value)
 
   try {
@@ -187,7 +146,7 @@ onMounted(() => {
   observer = new IntersectionObserver(entries => { if (entries[0]?.isIntersecting) loadMore() }, { rootMargin: '240px' })
   if (sentinelRef.value) observer.observe(sentinelRef.value)
 })
-onBeforeUnmount(() => { vditor?.destroy(); observer?.disconnect() })
+onBeforeUnmount(() => { observer?.disconnect(); if (editCoverUrl.value?.startsWith('blob:')) URL.revokeObjectURL(editCoverUrl.value) })
 </script>
 
 <template>
@@ -206,9 +165,9 @@ onBeforeUnmount(() => { vditor?.destroy(); observer?.disconnect() })
             </div>
             <input type="file" class="hidden" accept="image/*" @change="handleSelectFile" />
           </label>
-          <input v-model="editTitle" class="input input-bordered w-full handwritten-content font-bold" />
+          <ImageUrlInput :allow-server-import="false" :disabled="submitting" label="从链接导入文章封面" @busy="coverUrlBusy = $event" @select="handleSelectFile({ target: { files: [$event] } })" /><input v-model="editTitle" class="input input-bordered w-full handwritten-content font-bold" />
           <label class="block text-sm">文章可见范围<select v-model="editPublic" class="select select-bordered w-full mt-2"><option :value="true">公开展示 · 进入博客大厅</option><option :value="false">仅自己可见 · 不进入大厅</option></select></label><p v-if="!editPublic" class="text-xs opacity-70">正文仅你和管理员可见；已分享的图片直链不会随文章权限收回。</p>
-          <div :id="`vditor-${blog.id}`" class="w-full"></div>
+          <MarkdownComposer :draft-id="editDraftId" v-model="editContent" :disabled="submitting" @error="errorMessage = $event" @uploading="bodyImageBusy = $event" />
           <input
             v-model="editTags"
             placeholder="标签（用逗号分隔，如：生活,旅行,随笔）"
@@ -216,7 +175,7 @@ onBeforeUnmount(() => { vditor?.destroy(); observer?.disconnect() })
           />
           <div class="flex justify-end gap-2">
             <button class="btn btn-ghost btn-sm" @click="cancelEdit">取消</button>
-            <button class="btn btn-primary btn-sm" @click="submitEdit(blog.id)" :disabled="submitting">保存</button>
+            <button class="btn btn-primary btn-sm" @click="submitEdit(blog.id)" :disabled="submitting || coverUrlBusy || bodyImageBusy">保存</button>
           </div>
         </div>
 

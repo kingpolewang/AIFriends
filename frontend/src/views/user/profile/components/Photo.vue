@@ -1,4 +1,5 @@
 <script setup >
+import ImageUrlInput from '@/components/common/ImageUrlInput.vue'
 import Croppie from 'croppie'
 import 'croppie/croppie.css'
 
@@ -37,10 +38,12 @@ const fileInputRef=useTemplateRef('file-input-ref')
 const modalRef=useTemplateRef('modal-ref')
 const croppieRef=useTemplateRef('croppie-ref')
 let croppie=null
+const urlLoading = ref(false)
+function selectRemoteImage(file) { if (typeof file === 'string') { myPhoto.value = file; return } onFileChange({ target: { files: [file], value: '' } }) }
 
 // 异步打开图片裁剪模态框，初始化图片裁剪器并绑定图片
 async function openModal(photo){
-  modalRef.value.show()
+  modalRef.value.showModal()
   await nextTick()
   if (!croppie){
     croppie = new Croppie(croppieRef.value,{
@@ -104,6 +107,7 @@ onBeforeUnmount(()=>{
 
 defineExpose({
   myPhoto,
+  urlLoading,
 })
 </script>
 
@@ -121,6 +125,7 @@ defineExpose({
   </div>
   <!-- 隐藏的文件选择输入框，专门用于接收用户选择的图片文件 -->
   <input ref="file-input-ref" type="file" accept="image/*" class="hidden" @change="onFileChange">
+  <ImageUrlInput @select="selectRemoteImage" @busy="urlLoading = $event" />
   <dialog ref="modal-ref" class="modal">
     <div class="modal-box transition-none">
       <button @click="modalRef.close()" class="btn btn-circle btn-sm btn-ghost absolute right-2 top-2">✕</button>
