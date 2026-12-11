@@ -1,0 +1,52 @@
+# 对扩充词中部分词典旧义序作阅读语境优先整理；不修改v1或数据库已有释义。
+# 分类|词性|英文|中文释义|搭配和翻译提示
+六级核心·形容词|adj.|environmental|环境的；生态环境的|environmental protection＝环境保护。
+六级核心·名词|n.|attorney|律师；法律代理人|attorney general 常指司法部长或总检察长，按国家制度翻译。
+六级核心·名词|n.|participant|参与者；参加者|participate in＝参加；participant in＝……的参与者。
+六级核心·名词|n.|context|语境；背景；上下文|in the context of＝在……背景下。
+六级核心·名词|n.|category|类别；种类|fall into a category＝属于某一类别。
+六级核心·动词|v.|grab|抓住；夺取；吸引注意|grab attention＝吸引注意，不总是具体的抓握动作。
+六级核心·名词|n.|assessment|评估；评价；估价|risk assessment＝风险评估。
+六级核心·形容词|adj.|corporate|公司的；企业的；团体的|corporate responsibility＝企业责任。
+六级核心·名词|n.|analyst|分析师；分析人员|financial analyst＝金融分析师。
+六级核心·副词|adv.|currently|目前；当前；现在|不要与 currency（货币）混淆。
+六级核心·形容词|adj.|ethnic|民族的；种族的|ethnic minority＝少数民族、少数族裔。
+六级核心·名词|n.|rating|评级；等级；收视率|credit rating＝信用评级；television ratings＝电视收视率。
+六级核心·名词|n.|landscape|风景；景观；领域格局|political landscape＝政治格局。
+六级核心·名词|n.|regime|政权；政体；制度|阅读中可指一套管理或治理制度。
+六级核心·名词|n.|perception|感知；认识；看法|public perception＝公众看法。
+六级核心·动词|v.|cite|引用；引证；列举|cite evidence＝引用证据。
+六级核心·名词|n.|sector|部门；行业；领域|the private sector＝私营部门。
+六级核心·名词|n.|therapy|治疗；疗法|physical therapy＝物理治疗。
+六级核心·名词|n.|chip|芯片；碎片；薄片|科技文章中的 chip 多指芯片，须按语境选义。
+六级核心·名词|n.|album|专辑；相册；集邮册|音乐语境多指唱片或音乐专辑。
+六级核心·名词|n.|coalition|联盟；联合；联合体|form a coalition＝组成联盟。
+六级核心·名词|n./v.|peer|同龄人；同等地位者；凝视|peer pressure＝同辈压力；peer at＝凝视。
+六级核心·名词|n.|retirement|退休；退职；退休生活|retirement age＝退休年龄。
+六级核心·动词|v.|negotiate|谈判；协商；商定|negotiate with＝与……谈判；negotiate an agreement＝协商达成协议。
+六级核心·名词|n.|fiber|纤维；纤维制品|亦作 fibre；dietary fiber＝膳食纤维。
+六级核心·动词|v.|incorporate|包含；纳入；合并|incorporate A into B＝把A纳入B。
+六级核心·名词|n.|hip|臀部；髋部|健康类文章中通常指身体部位。
+六级核心·名词|n.|profile|概况；简介；轮廓|a personal profile＝个人简介；in profile＝从侧面看。
+六级核心·名词|n./adj.|elite|精英；精锐；精英的|常指某领域最有影响力或能力突出的人群。
+六级核心·名词|n.|controversy|争议；争论|controversy over＝关于……的争议。
+六级核心·名词|n.|faculty|全体教员；院系；能力|教育语境多指全体教员或院系；mental faculties＝心智能力。
+六级核心·形容词|adj.|sophisticated|复杂精密的；老练的|科技语境可译“先进精密的”，形容人可译“老练的”。
+六级核心·形容词|adj.|subtle|微妙的；细微的；不易察觉的|subtle difference＝细微差别。
+六级核心·形容词|adj.|substantial|大量的；重大的；实质性的|substantial evidence＝大量证据。
+六级核心·形容词|adj.|comprehensive|全面的；综合的|comprehensive assessment＝全面评估。
+六级核心·动词|v.|retain|保留；保持；记住|retain information＝记住信息；区别 regain（重新获得）。
+六级核心·动词|v.|sustain|维持；支撑；遭受|sustain growth＝维持增长；sustain an injury＝受伤。
+六级核心·动词|v.|suppress|抑制；压制；隐瞒|suppress emotion＝抑制情绪。
+六级核心·动词|v./n.|substitute|替代；代替者；替代物|substitute A for B＝用A代替B。
+六级核心·形容词|adj.|pervasive|普遍存在的；渗透各处的|常形容影响或问题无处不在。
+六级核心·动词|v.|prevail|盛行；占优势；获胜|prevail over＝战胜、胜过。
+六级核心·名词|n.|stake|利益关系；股份；风险中的东西|at stake＝处于危险之中、成败所系。
+六级核心·动词|v.|constrain|限制；约束|be constrained by＝受到……约束。
+六级核心·形容词|adj.|inherent|固有的；内在的|inherent in＝……所固有的。
+六级核心·形容词|adj.|compatible|兼容的；相容的|compatible with＝与……相容。
+六级核心·形容词|adj.|profound|深刻的；深远的|profound impact＝深远影响。
+六级核心·形容词|adj.|marginal|边缘的；微小的|marginal improvement＝微小改善；marginal cost＝边际成本。
+六级核心·名词|n.|premise|前提；假定|复数 premises 也可指房屋或营业场所，按语境区分。
+六级核心·名词|n.|counterpart|相对应的人或事物|a foreign counterpart＝国外具有相同职能的对应人员。
+六级核心·动词|v.|undergo|经历；经受|常搭配 change、treatment 或 transformation。

@@ -10,7 +10,7 @@ from django.utils.timezone import now
 from web.models.blog import Blog, Tag
 # 2. 导入你的自定义模型
 from web.models.character import Character, Voice
-from web.models.friend import Friend, Message, SystemPrompt
+from web.models.friend import Friend, Message, SystemPrompt, VoiceCall
 from web.models.user import UserProfile
 from web.models.collaboration import ChatRoom, ChatRoomMember, ChatRoomMessage, MultiAgentMessage, MultiAgentParticipant, MultiAgentRoom, MultiAgentRun
 from web.models.music import Playlist, PlaylistSong, Song
@@ -305,8 +305,8 @@ class CharacterAdmin(UpdatedContentAdmin):
 #Voice中没有外键，直接添加
 @admin.register(Voice)
 class VoiceAdmin(ContentAdmin):
-    list_display = ('name', 'voice_id', 'create_time')
-    search_fields = ('name', 'voice_id')
+    list_display = ('name', 'voice_id', 'realtime_voice_id', 'realtime_voice_model', 'create_time')
+    search_fields = ('name', 'voice_id', 'realtime_voice_id')
     date_hierarchy = 'create_time'
     readonly_fields = ('create_time',)
 
@@ -335,8 +335,9 @@ class BlogAdmin(UpdatedContentAdmin):
 @admin.register(Message)
 class MessageAdmin(ContentAdmin):
     raw_id_fields = ('friend',)
-    list_display = ('id', 'friend', 'message_preview', 'total_tokens', 'create_time')
+    list_display = ('id', 'friend', 'source', 'message_preview', 'total_tokens', 'create_time')
     search_fields = ('user_message', 'output', 'friend__me__user__username', 'friend__character__name')
+    list_filter = ('source', 'create_time')
     list_select_related = ('friend__me__user', 'friend__character')
     readonly_fields = ('create_time',)
     date_hierarchy = 'create_time'
@@ -344,6 +345,15 @@ class MessageAdmin(ContentAdmin):
     @admin.display(description='用户消息')
     def message_preview(self, obj):
         return obj.user_message[:80]
+
+@admin.register(VoiceCall)
+class VoiceCallAdmin(ContentAdmin):
+    raw_id_fields = ('friend',)
+    list_display = ('id', 'friend', 'status', 'voice_name', 'duration_seconds', 'started_at', 'ended_at')
+    list_filter = ('status', 'started_at')
+    search_fields = ('friend__me__user__username', 'friend__character__name', 'transcript_summary')
+    list_select_related = ('friend__me__user', 'friend__character')
+    readonly_fields = ('started_at', 'connected_at', 'ended_at', 'duration_seconds', 'performance', 'consent_at')
 
 # 简单注册 - 使用默认的展示方式
 @admin.register(SystemPrompt)
@@ -536,3 +546,49 @@ class BlogImageAdmin(ContentAdmin):
     readonly_fields = ('file','draft_id','created_at')
 
 admin.site.register([MoviePreference,CinemaMember,CinemaMessage], ContentAdmin)
+
+from web.models.vocabulary import VocabularyWord, VocabularyProgress, VocabularyRoom, VocabularyMember, VocabularyAnswer
+
+@admin.register(VocabularyWord)
+class VocabularyWordAdmin(ContentAdmin):
+    list_display = ('term', 'translation', 'category', 'part_of_speech', 'active')
+    list_filter = ('category', 'active')
+    search_fields = ('term', 'translation', 'hint')
+    list_editable = ('active',)
+
+    def has_delete_permission(self, request, obj=None):
+        # Disable entries instead; games retain snapshots and progress references.
+        return False
+
+@admin.register(VocabularyProgress)
+class VocabularyProgressAdmin(ContentAdmin):
+    list_display = ('user', 'word', 'attempts', 'correct', 'mistakes', 'box', 'favorite', 'due_at')
+    raw_id_fields = ('user', 'word')
+    list_filter = ('box', 'favorite')
+    search_fields = ('user__username', 'word__term')
+    readonly_fields = ('attempts', 'correct', 'mistakes', 'box', 'updated_at')
+
+@admin.register(VocabularyRoom)
+class VocabularyRoomAdmin(ContentAdmin):
+    list_display = ('name', 'code', 'owner', 'mode', 'state', 'updated_at')
+    list_filter = ('mode', 'state', 'is_public')
+    search_fields = ('name', 'code', 'owner__username')
+    raw_id_fields = ('owner',)
+    readonly_fields = ('code', 'state', 'deck', 'game_id', 'round_index', 'round_started_at', 'reveal_at', 'revision', 'player_count', 'created_at', 'updated_at')
+
+    def has_add_permission(self, request):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields if field.name not in ('name', 'is_public'))
+
+@admin.register(VocabularyMember, VocabularyAnswer)
+class VocabularyGameRecordAdmin(ContentAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

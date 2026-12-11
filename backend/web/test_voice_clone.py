@@ -14,10 +14,12 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIRequestFactory, force_authenticate
 
-from web.models.character import Voice
+from web.models.character import Character, Voice
+from web.models.user import UserProfile
 from web.services.voice_audio import VoiceAudioError, prepared_voice_audio
 from web.services.voice_enrollment import DEFAULT_ENDPOINT, VoiceServiceError, create_voice
 from web.views.create.character.voice.clone_voice.clone_voice import CloneVoiceView
+from web.views.create.character.update import UpdateCharacterView
 
 
 def wav(seconds=12, rate=16000):
@@ -53,6 +55,17 @@ class EnrollmentTransportTests(SimpleTestCase):
         self.assertEqual(self.post.call_args.args[0],DEFAULT_ENDPOINT)
         self.assertEqual(self.post.call_args.kwargs['headers']['Authorization'],'Bearer test-fallback')
         self.assertEqual(self.post.call_args.kwargs['json']['input']['prefix'],'voice123')
+
+    def test_realtime_clone_uses_the_call_workspace_and_key(self):
+        self.reply.json.return_value = {'output': {'voice': 'omni-test'}}
+        with patch.dict(os.environ, {
+            'FRIEND_REALTIME_API_BASE': 'https://workspace.example.com',
+            'FRIEND_REALTIME_API_KEY': 'call-key',
+        }):
+            create_voice('fixture', 'myvoice', target_model='qwen3.8-omni-flash-realtime')
+        self.assertEqual(self.post.call_args.args[0], 'https://workspace.example.com/api/v1/services/audio/tts/customization')
+        self.assertEqual(self.post.call_args.kwargs['headers']['Authorization'], 'Bearer call-key')
+        self.assertEqual(self.post.call_args.kwargs['json']['model'], 'qwen-voice-enrollment')
 
     def test_chat_endpoint_and_missing_key_fail_before_transmitting_audio(self):
         with patch.dict(os.environ,{'VOICE_URL':'https://api.example.com/v1/chat/completions'}):
@@ -163,23 +176,25 @@ class CloneVoiceViewTests(TestCase):
         self.user=User.objects.create_user('voice-user')
         self.factory=APIRequestFactory()
 
-    def call(self,name='我的音色',seconds=12,start=0):
-        request=self.factory.post('/api/clone/',{'name':name,'sample_start':start,'audio':SimpleUploadedFile('录音.wav',wav(seconds),content_type='audio/wav')},format='multipart')
-        force_authenticate(request,self.user)
+    def call(self,name='我的音色',seconds=12,start=0,user=None,rate=16000,**fields):
+        request=self.factory.post('/api/clone/',{'name':name,'sample_start':start,'audio':SimpleUploadedFile('录音.wav',wav(seconds, rate),content_type='audio/wav'),**fields},format='multipart')
+        force_authenticate(request,user or self.user)
         return CloneVoiceView.as_view()(request)
 
     @patch('web.views.create.character.voice.clone_voice.clone_voice.create_voice')
     def test_chinese_display_name_is_preserved_and_no_public_media_is_needed(self, create):
-        create.return_value={'output':{'voice_id':'cosyvoice-v3-flash-fixture'}}
-        response=self.call('温柔的中文音色')
+        create.side_effect = [{'output': {'voice_id': 'cosyvoice-v3-flash-fixture'}}, {'output': {'voice': 'omni-test'}}]
+        response=self.call('温柔的中文音色', rate=24000)
         self.assertEqual(response.status_code,200); self.assertEqual(Voice.objects.get().name,'温柔的中文音色')
         self.assertTrue(create.call_args.args[0].startswith('data:audio/wav;base64,'))
         self.assertEqual(response.data['audio_duration'],12)
+        self.assertTrue(response.data['voice']['has_realtime_voice'])
+        self.assertEqual(create.call_args_list[0].args[0], create.call_args_list[1].args[0])
 
     @patch('web.views.create.character.voice.clone_voice.clone_voice.create_voice')
     def test_long_recording_reports_original_and_sample_durations(self, create):
         create.return_value={'output':{'voice_id':'cosyvoice-v3-flash-fixture'}}
-        response=self.call(seconds=300,start=90)
+        response=self.call(seconds=300,start=90,realtime_clone='false')
         self.assertEqual(response.status_code,200)
         self.assertEqual((response.data['audio_duration'],response.data['sample_start'],response.data['sample_duration']),(300,90,30))
 
@@ -196,3 +211,62 @@ class CloneVoiceViewTests(TestCase):
         with patch('web.views.create.character.voice.clone_voice.clone_voice.create_voice') as create:
             response=CloneVoiceView.as_view()(request)
         self.assertEqual(response.status_code,400); self.assertEqual(response.data['code'],'audio_too_short'); create.assert_not_called()
+
+    @patch('web.views.create.character.voice.clone_voice.clone_voice.create_voice', return_value={'output': {'voice': 'omni-test'}})
+    def test_sync_reuses_ordinary_voice_and_updates_only_owned_character(self, create):
+        profile = UserProfile.objects.create(user=self.user)
+        stranger = User.objects.create_user('other-voice-user')
+        stranger_profile = UserProfile.objects.create(user=stranger)
+        voice = Voice.objects.create(name='旧音色', voice_id='ordinary')
+        character = Character.objects.create(author=profile, name='我的角色', voice=voice)
+        other_character = Character.objects.create(author=stranger_profile, name='另一个角色', voice=voice)
+        fields = {'sync_character_id': character.id, 'sync_voice_id': voice.id}
+        self.assertEqual(self.call(user=stranger, **fields).status_code, 404)
+        response = self.call(**fields)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data['character_synced'])
+        create.assert_called_once()
+        character.refresh_from_db()
+        other_character.refresh_from_db()
+        self.assertEqual(character.voice.voice_id, voice.voice_id)
+        self.assertEqual(character.voice.realtime_voice_id, 'omni-test')
+        self.assertEqual(other_character.voice_id, voice.id)
+
+    @patch('web.views.create.character.voice.clone_voice.clone_voice.create_voice', return_value={'output': {'voice': 'omni-test'}})
+    def test_sync_targets_the_dropdown_selection_and_checks_the_saved_voice(self, create):
+        profile = UserProfile.objects.create(user=self.user)
+        previous_voice = Voice.objects.create(name='当前音色', voice_id='old')
+        target = Voice.objects.create(name='新选中的音色', voice_id='picked')
+        character = Character.objects.create(author=profile, name='我的角色', voice=previous_voice)
+        fields = {'sync_character_id': character.id, 'sync_voice_id': target.id}
+        self.assertEqual(self.call(**fields, sync_expected_voice_id='').status_code, 409)
+        create.assert_not_called()
+        response = self.call(**fields, sync_expected_voice_id=previous_voice.id)
+        self.assertEqual(response.status_code, 200)
+        character.refresh_from_db()
+        self.assertEqual(character.voice.voice_id, target.voice_id)
+        self.assertEqual(character.voice.name, target.name)
+        self.assertEqual(character.voice.realtime_voice_id, 'omni-test')
+        omni_sample = base64.b64decode(create.call_args.args[0].split(',')[1])
+        with wave.open(io.BytesIO(omni_sample), 'rb') as decoded:
+            self.assertEqual(decoded.getframerate(), 24000)
+            self.assertEqual(decoded.getnchannels(), 1)
+
+    def test_apply_voice_to_a_role_without_images_and_reject_stale_edits(self):
+        profile = UserProfile.objects.create(user=self.user)
+        character = Character.objects.create(author=profile, name='没有图片的角色')
+        picked = Voice.objects.create(name='已选音色', voice_id='picked')
+        data = {'character_id': character.id, 'voice_id': picked.id, 'expected_voice_id': None}
+        request = self.factory.patch('/api/create/character/update/', data, format='json')
+        force_authenticate(request, self.user)
+        response = UpdateCharacterView.as_view()(request)
+        self.assertEqual(response.status_code, 200)
+        character.refresh_from_db()
+        self.assertEqual(character.voice_id, picked.id)
+        self.assertEqual(character.name, '没有图片的角色')
+        data['voice_id'] = Voice.objects.create(name='过期页面的音色', voice_id='stale').id
+        request = self.factory.patch('/api/create/character/update/', data, format='json')
+        force_authenticate(request, self.user)
+        self.assertEqual(UpdateCharacterView.as_view()(request).status_code, 409)
+        character.refresh_from_db()
+        self.assertEqual(character.voice_id, picked.id)

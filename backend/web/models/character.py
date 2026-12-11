@@ -24,6 +24,9 @@ class Voice(models.Model):
     name = models.CharField(max_length=100)
     #使用创建音色接口创建音色成功后，阿里云会返回一个voice_id
     voice_id = models.CharField(max_length=100)
+    # CosyVoice and Omni-Realtime cloned voices are model-bound and cannot share IDs.
+    realtime_voice_id = models.CharField(max_length=160, blank=True, default='')
+    realtime_voice_model = models.CharField(max_length=100, blank=True, default='')
     create_time = models.DateTimeField(default=timezone.now)
     def __str__(self):
         return f"{self.name}-{self.voice_id}"
@@ -37,7 +40,8 @@ class Character(models.Model):  # models.Model----继承Django的Model基类
     # 角色照片：图片字段，上传时调用photo_upload_to函数
     photo =URLImageField(upload_to=photo_upload_to)
 
-    voice =models.ForeignKey(Voice, default=None,on_delete=models.CASCADE,blank=True, null=True)
+    # Voices are shared: removing one must not cascade-delete user characters.
+    voice = models.ForeignKey(Voice, default=None, on_delete=models.SET_NULL, blank=True, null=True)
 
     # 角色简介：长文本字段，最大100000字符
     profile = models.TextField(max_length=100000)

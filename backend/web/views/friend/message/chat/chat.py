@@ -2,12 +2,8 @@ import asyncio
 import base64
 import json
 import logging
-import os
 import threading
-import uuid
-from pprint import pprint
 
-import websockets
 from django.http import StreamingHttpResponse
 from django.utils.timezone import now
 from langchain_core.messages import HumanMessage, BaseMessageChunk, AIMessage, SystemMessage
@@ -18,6 +14,7 @@ from rest_framework.views import APIView
 from queue import Empty, Queue
 
 from web.models.friend import Friend, Message, SystemPrompt
+from web.services.friend_speech import cosyvoice_task, receive_audio, send_event
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +53,7 @@ def add_system_prompt(state,friend):
 # 添加最近的消息
 def add_recent_message(state,friend):
     msgs=state['messages']
-    message_raw=list(Message.objects.filter(friend=friend).order_by('-id')[:20])
+    message_raw=list(Message.objects.filter(friend=friend).order_by('-create_time', '-id')[:20])
     message_raw.reverse()
     messages=[]
     for m in message_raw:
@@ -86,6 +83,7 @@ class MessageChatView(APIView):
                 'result':'好友不存在'
             }, status=404)
         friend = friends.first()
+        message_created_at = now()
         app = build_chat_graph()
         inputs={
             'messages':[HumanMessage(content=message)],
@@ -103,7 +101,9 @@ class MessageChatView(APIView):
         # StreamingHttpResponse是Django的特殊响应类，用于流式传输数据
         # event_stream()是生成器函数，会持续产生数据并推送给客户端
         response = StreamingHttpResponse(
-            self.event_stream(app,inputs,friend,message, request.data.get('voice_enabled', True) is not False),
+            self.event_stream(app, inputs, friend, message,
+                              request.data.get('voice_enabled', True) is not False,
+                              message_created_at=message_created_at),
             content_type='text/event-stream'
         )
         # 设置缓存控制头，禁用缓存
@@ -126,99 +126,48 @@ class MessageChatView(APIView):
             if isinstance(msg, BaseMessageChunk):
                 # 如果消息包含实际内容，将其包装为SSE格式
                 if isinstance(msg.content, str) and msg.content:
-                   await ws.send(json.dumps({
-                       "header": {
-                           "action": "continue-task",
-                           "task_id": task_id,  # 随机uuid
-                           "streaming": "duplex"
-                       },
-                       "payload": {
-                           "input": {
-                               "text": msg.content,
-                           }
-                       }
-                   }))
-                   mq.put_nowait({'content': msg.content})
+                    await send_event(ws, task_id, 'continue-task', {'input': {'text': msg.content}})
+                    mq.put_nowait({'content': msg.content})
                 #判断msg对象是否有'usage_metadata'这个属性
                 if hasattr(msg, 'usage_metadata') and msg.usage_metadata:
                     mq.put_nowait({'usage':msg.usage_metadata})  # 持续更新，最终保留最后一条统计
-        await ws.send(json.dumps({'header': {'action': 'finish-task', 'task_id': task_id, 'streaming': 'duplex'}, 'payload': {'input': {}}}))
-    async def tts_receiver(self,mq,ws):
-        async for msg in ws:
-            # isinstance(要检查的对象, 类型)  返回 True 或 False
-            # 检查接收到的消息是不是二进制数据（bytes类型） WebSocket可以传输文本或二进制数据，这里只处理二进制
-            if isinstance(msg,bytes):
-                # 这样做是为了让二进制数据（如音频）能够安全地在文本协议中传输
-                audio = base64.b64encode(msg).decode('utf-8')
-                mq.put_nowait({'audio': audio})
-            else:
-                data = json.loads(msg)
-                event = data['header']['event']
-                if event == 'task-failed':
-                    raise RuntimeError('语音合成失败')
-                if event == 'task-finished':
-                    break
+        await send_event(ws, task_id, 'finish-task', {'input': {}})
+
+    async def tts_receiver(self, mq, ws):
+        async for chunk in receive_audio(ws):
+            mq.put_nowait({'audio': base64.b64encode(chunk).decode('ascii')})
 
     async def run_tts_tasks(self,app,inputs,mq,voice_id,cancelled=None):
-        task_id = uuid.uuid4().hex
-        api_key = os.getenv('ALI_KEY')
-        wss_url = os.getenv('WSS_URL')
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-        }
-        async with websockets.connect(wss_url,additional_headers=headers) as ws:
-            await ws.send(json.dumps({
-                "header": {
-                    "action": "run-task",  # 当前指令中，固定为"run-task"。
-                    "task_id": task_id,
-                    "streaming": "duplex"  # 双工通信模式，表示双向通信
-                },
-                "payload": {
-                    "task_group": "audio",
-                    "task": "tts",
-                    "function": "SpeechSynthesizer",
-                    "model": "cosyvoice-v3-flash",
-                    "parameters": {
-                        "text_type": "PlainText",
-                        "voice": voice_id,
-                        "format": "mp3",  # 音频格式
-                        "sample_rate": 22050,  # 采样率
-                        "volume": 50, # 音量
-                        "rate": 1.25, # 语速
-                        "pitch": 1 # 音调
-                    },
-                    "input": {  # input不能省去，不然会报错
-                    }
-                }
-            }))
-            async for msg in ws:
-                event = json.loads(msg)['header']['event']
-                if event == 'task-failed':
-                    raise RuntimeError('语音合成任务启动失败')
-                if event == 'task-started':
-                    break
-            await asyncio.gather(
-                self.tts_sender(app,inputs,mq,ws,task_id,cancelled),
-                self.tts_receiver(mq,ws)
-            )
+        async with cosyvoice_task(voice_id) as (ws, task_id):
+            async with asyncio.TaskGroup() as tasks:
+                tasks.create_task(self.tts_sender(app, inputs, mq, ws, task_id, cancelled))
+                tasks.create_task(self.tts_receiver(mq, ws))
     def work(self,app,inputs,mq,voice_id,cancelled=None):
         asyncio.run(self.run_tts_tasks(app,inputs,mq,voice_id,cancelled))
 
-    def event_stream(self, app, inputs, friend, message, voice_enabled=True):
+    def event_stream(self, app, inputs, friend, message, voice_enabled=True, message_created_at=None):
         cancelled = threading.Event()
 
         class ReplyQueue(Queue):
             def put_nowait(self, item):
                 if not cancelled.is_set():
+                    if isinstance(item, dict) and item.get('content'):
+                        content_started.set()
                     super().put_nowait(item)
 
         mq = ReplyQueue()
+        content_started = threading.Event()
+        producer_completed = threading.Event()
 
         def produce():
             try:
-                if voice_enabled:
-                    self.work(app, inputs, mq, friend.character.voice.voice_id, cancelled)
+                character_voice = friend.character.voice
+                voice_id = character_voice.voice_id if character_voice else ''
+                if voice_enabled and voice_id:
+                    self.work(app, inputs, mq, voice_id, cancelled)
                 else:
+                    if voice_enabled:
+                        mq.put_nowait({'voice_warning': '当前好友没有可用音色，已切换为文字回复', 'voice_unavailable': True})
                     for chunk, metadata in app.stream(inputs, stream_mode='messages'):
                         if cancelled.is_set():
                             break
@@ -227,14 +176,37 @@ class MessageChatView(APIView):
                                 mq.put_nowait({'content': chunk.content})
                             if getattr(chunk, 'usage_metadata', None):
                                 mq.put_nowait({'usage': chunk.usage_metadata})
+                if not cancelled.is_set():
+                    producer_completed.set()
             except Exception:
                 logger.exception('Friend chat generation failed friend=%s', friend.id)
-                mq.put_nowait({'error': '生成回复失败，请稍后重试'})
+                # If TTS failed before any text reached the client, retry the
+                # same request as a text stream. Once text has started, do not
+                # replay the model response and risk duplicate content.
+                if voice_enabled and not content_started.is_set() and not cancelled.is_set():
+                    mq.put_nowait({'voice_warning': '语音服务暂不可用，已切换为文字回复', 'voice_unavailable': False})
+                    try:
+                        for chunk, metadata in app.stream(inputs, stream_mode='messages'):
+                            if cancelled.is_set():
+                                break
+                            if isinstance(chunk, BaseMessageChunk):
+                                if isinstance(chunk.content, str) and chunk.content:
+                                    mq.put_nowait({'content': chunk.content})
+                                if getattr(chunk, 'usage_metadata', None):
+                                    mq.put_nowait({'usage': chunk.usage_metadata})
+                        if not cancelled.is_set():
+                            producer_completed.set()
+                    except Exception:
+                        logger.exception('Friend text fallback failed friend=%s', friend.id)
+                        mq.put_nowait({'error': '语音与文字回复均未能完成，请稍后重试'})
+                else:
+                    mq.put_nowait({'error': '生成回复失败，请稍后重试'})
             finally:
                 mq.put_nowait(None)
 
         threading.Thread(target=produce, name='friend-reply', daemon=True).start()
         full_output, full_usage = '', {}
+        saved_id = None
         completed = False
         try:
             yield ': friend stream connected\n\n'
@@ -245,13 +217,15 @@ class MessageChatView(APIView):
                     yield ': friend heartbeat\n\n'
                     continue
                 if msg is None:
-                    completed = True
+                    completed = producer_completed.is_set()
                     break
                 if msg.get('content'):
                     full_output += msg['content']
                     yield f"data: {json.dumps({'content': msg['content']}, ensure_ascii=False)}\n\n"
                 if msg.get('audio'):
                     yield f"data: {json.dumps({'audio': msg['audio']})}\n\n"
+                if msg.get('voice_warning'):
+                    yield f"data: {json.dumps({'voice_warning': msg['voice_warning'], 'voice_unavailable': bool(msg.get('voice_unavailable'))}, ensure_ascii=False)}\n\n"
                 if msg.get('error'):
                     yield f"data: {json.dumps({'error': msg['error']}, ensure_ascii=False)}\n\n"
                 if msg.get('usage'):
@@ -259,17 +233,22 @@ class MessageChatView(APIView):
         finally:
             cancelled.set()
             if full_output.strip():
-                Message.objects.create(
+                activity_time = message_created_at or now()
+                saved = Message.objects.create(
                     friend=friend, user_message=message[:1000],
                     input=json.dumps([m.model_dump() for m in inputs['messages']], ensure_ascii=False)[:20000],
                     output=full_output[:20000], input_tokens=full_usage.get('input_tokens', 0),
                     output_tokens=full_usage.get('output_tokens', 0), total_tokens=full_usage.get('total_tokens', 0),
+                    create_time=activity_time,
                 )
-                Friend.objects.filter(pk=friend.id).update(update_time=now())
+                saved_id = saved.pk
+                Friend.objects.filter(pk=friend.id, update_time__lt=activity_time).update(update_time=activity_time)
                 if completed and Message.objects.filter(friend=friend).count() % 5 == 0:
                     try:
                         update_memory(friend)
                     except Exception:
                         logger.exception('Friend memory update failed friend=%s', friend.id)
         # Save before acknowledging completion, including partial replies on disconnect.
+        if saved_id is not None:
+            yield f"data: {json.dumps({'message_id': saved_id})}\n\n"
         yield 'data: [DONE]\n\n'

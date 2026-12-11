@@ -10,6 +10,16 @@ PROTECTED_FILE_NAMES = {
 }
 
 
+def safe_file_url(field_file, default=''):
+    """Return a stored or remote file URL without failing on empty file fields."""
+    if not getattr(field_file, 'name', None):
+        return default
+    try:
+        return field_file.url
+    except (AttributeError, OSError, ValueError):
+        return default
+
+
 def file_snapshot(field_file):
     """Return a stable ``(name, storage)`` snapshot before replacing a file."""
 

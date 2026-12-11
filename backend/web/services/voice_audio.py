@@ -1,10 +1,12 @@
 """Prepare uploaded voice samples locally, with bounded decoding and cleanup."""
 import base64
+import io
 import os
 import shutil
 import subprocess
 import tempfile
 import wave
+from array import array
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -14,6 +16,8 @@ from django.views.decorators.debug import sensitive_variables
 MAX_AUDIO_SIZE = 100 * 1024 * 1024
 MAX_AUDIO_DURATION = 300
 SAMPLE_SECONDS = 30
+REALTIME_MIN_SAMPLE_RATE = 24000
+WAV_DATA_PREFIX = 'data:audio/wav;base64,'
 CONTAINERS = 'aac,flac,mp3,mov,mp4,m4a,3gp,3g2,mj2,ogg,wav,matroska,webm'
 
 
@@ -117,7 +121,6 @@ def prepared_voice_audio(upload, sample_start=0):
         with wave.open(str(source), 'rb') as original:
             original.setpos(int(start * original.getframerate()))
             frames = original.readframes(int(min(SAMPLE_SECONDS, duration - start) * original.getframerate()))
-            import io
             buffer = io.BytesIO()
             with wave.open(buffer, 'wb') as output:
                 output.setnchannels(original.getnchannels()); output.setsampwidth(original.getsampwidth())
@@ -125,4 +128,51 @@ def prepared_voice_audio(upload, sample_start=0):
             sample = buffer.getvalue()
         if len(sample) >= 10 * 1024 * 1024:
             raise VoiceAudioError('处理后的音频仍超过10MB，请缩短录音后重试', 'audio_too_large')
-        yield 'data:audio/wav;base64,' + base64.b64encode(sample).decode('ascii'), duration
+        yield WAV_DATA_PREFIX + base64.b64encode(sample).decode('ascii'), duration
+
+
+@sensitive_variables()
+def normalize_realtime_voice_sample(sample):
+    """Prepare the clipped PCM WAV for Omni's mono, minimum 24 kHz input."""
+    try:
+        if not sample.startswith(WAV_DATA_PREFIX):
+            raise ValueError
+        decoded = base64.b64decode(sample[len(WAV_DATA_PREFIX):], validate=True)
+        with wave.open(io.BytesIO(decoded), 'rb') as source:
+            rate, channels = source.getframerate(), source.getnchannels()
+            frame_count = source.getnframes()
+            if (source.getsampwidth() != 2 or channels not in (1, 2)
+                    or not 16000 <= rate <= 48000 or not 0 < frame_count <= rate * SAMPLE_SECONDS):
+                raise ValueError
+            pcm = source.readframes(frame_count)
+            if len(pcm) != frame_count * channels * 2:
+                raise ValueError
+    except (ValueError, EOFError, wave.Error):
+        raise VoiceAudioError('无法转换通话音色的参考片段，请重试或更换录音', 'invalid_realtime_sample') from None
+
+    if channels == 1 and rate >= REALTIME_MIN_SAMPLE_RATE:
+        return sample
+
+    signal = array('h')
+    signal.frombytes(pcm)
+    if channels == 2:
+        signal = array('h', ((left + right) // 2 for left, right in zip(signal[::2], signal[1::2])))
+
+    output_rate = max(rate, REALTIME_MIN_SAMPLE_RATE)
+    if output_rate > rate:
+        # Upsample the clipped mono signal using linear interpolation.
+        resampled = array('h')
+        for index in range(frame_count * output_rate // rate):
+            position, fraction = divmod(index * rate, output_rate)
+            left = signal[position]
+            right = signal[min(position + 1, frame_count - 1)]
+            resampled.append((left * (output_rate - fraction) + right * fraction) // output_rate)
+        signal = resampled
+
+    buffer = io.BytesIO()
+    with wave.open(buffer, 'wb') as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(output_rate)
+        output.writeframes(signal.tobytes())
+    return WAV_DATA_PREFIX + base64.b64encode(buffer.getvalue()).decode('ascii')

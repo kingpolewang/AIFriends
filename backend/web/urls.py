@@ -1,6 +1,7 @@
 from web.views.cinema import MovieListView, MovieDetailView, MoviePreferenceView, MoviePlaybackView, MovieResolveView, CinemaRoomListView, CinemaRoomDetailView, CinemaRoomJoinView, CinemaRoomControlView, CinemaMessagesView
 from web.views.music import SongShareView, PlaylistOrderView, PlaylistCopyView
 from django.urls import path, re_path
+from web.views.vocabulary import VocabularyCatalogView, VocabularyWordListView, VocabularyRoomListView, VocabularyJoinView, VocabularyRoomDetailView, VocabularyControlView, VocabularyAnswerView
 
 from web.views.blog.blog.create_blog import CreateBlogView
 from web.views.blog.blog.get_blog_detail import GetBlogDetailView
@@ -23,12 +24,17 @@ from web.views.friend.get_or_create import GetOrCreateFriendView
 from web.views.friend.message.asr.asr import ASRView
 from web.views.friend.message.chat.chat import MessageChatView
 from web.views.friend.message.get_history import GetHistoryView
+from web.views.friend.message.speech import FriendSpeechView
+from web.views.friend.voice_call import (FriendVoiceCallCollectionView, FriendVoiceSDPView,
+    FriendVoiceCallTurnsView, FriendVoiceCallDetailView, FriendVoiceCallEndView)
 from web.views.friend.remove import RemoveFriendsView
 from web.views.homepage.index import HomePageIndexView
 from web.views.index import index
 from web.views.user.account.get_user_info import GetUserInfoView
+from web.views.user.account.gitee import GiteeBindingView, GiteeCallbackView, GiteeStartView
 from web.views.user.account.login import LoginView
 from web.views.user.account.logout import LogoutView
+from web.views.user.account.qq import QQBindingView, QQCallbackView, QQStartView
 from web.views.user.account.refresh_token import RefreshTokenView
 from web.views.user.account.register import RegisterView
 from web.views.user.profile.update import UpdateProfileView
@@ -39,6 +45,13 @@ from web.views.multi_agent import MultiAgentRoomListView, MultiAgentRoomDetailVi
 from web.views.chat_room import ChatRoomListView, ChatRoomDetailView, ChatRoomJoinView, ChatRoomMessagesView
 
 urlpatterns = [
+    path('api/vocabulary/catalog/', VocabularyCatalogView.as_view()),
+    path('api/vocabulary/words/', VocabularyWordListView.as_view()),
+    path('api/vocabulary/rooms/', VocabularyRoomListView.as_view()),
+    path('api/vocabulary/rooms/join/', VocabularyJoinView.as_view()),
+    path('api/vocabulary/rooms/<int:room_id>/', VocabularyRoomDetailView.as_view()),
+    path('api/vocabulary/rooms/<int:room_id>/control/', VocabularyControlView.as_view()),
+    path('api/vocabulary/rooms/<int:room_id>/answers/', VocabularyAnswerView.as_view()),
     path('api/cinema/movies/', MovieListView.as_view()),
     path('api/cinema/resolve/', MovieResolveView.as_view()),
     path('api/cinema/movies/<int:movie_id>/playback/', MoviePlaybackView.as_view()),
@@ -60,6 +73,12 @@ urlpatterns = [
     path('api/user/account/register/', RegisterView.as_view()),
     path('api/user/account/refresh_token/', RefreshTokenView.as_view()),
     path('api/user/account/get_user_info/', GetUserInfoView.as_view()),
+    path('api/user/account/gitee/start/', GiteeStartView.as_view(), name='gitee-oauth-start'),
+    path('api/user/account/gitee/callback/', GiteeCallbackView.as_view(), name='gitee-oauth-callback'),
+    path('api/user/account/gitee/binding/', GiteeBindingView.as_view(), name='gitee-oauth-binding'),
+    path('api/user/account/qq/start/', QQStartView.as_view(), name='qq-oauth-start'),
+    path('api/user/account/qq/callback', QQCallbackView.as_view(), name='qq-oauth-callback'),
+    path('api/user/account/qq/binding/', QQBindingView.as_view(), name='qq-oauth-binding'),
 
     path('api/user/profile/update/', UpdateProfileView.as_view() ),
     path('api/create/character/create/', CreateCharacterView.as_view()),
@@ -79,6 +98,12 @@ urlpatterns = [
     #对话模块
     path('api/friend/message/chat/', MessageChatView.as_view()),
     path('api/friend/message/get_history/',GetHistoryView.as_view()),
+    path('api/friend/message/<int:message_id>/speech/', FriendSpeechView.as_view()),
+    path('api/friend/voice-calls/', FriendVoiceCallCollectionView.as_view()),
+    path('api/friend/voice-calls/<int:call_id>/sdp/', FriendVoiceSDPView.as_view()),
+    path('api/friend/voice-calls/<int:call_id>/turns/', FriendVoiceCallTurnsView.as_view()),
+    path('api/friend/voice-calls/<int:call_id>/end/', FriendVoiceCallEndView.as_view()),
+    path('api/friend/voice-calls/<int:call_id>/', FriendVoiceCallDetailView.as_view()),
 
     #语音模块
     path('api/friend/message/asr/asr/',ASRView.as_view()),

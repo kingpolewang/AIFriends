@@ -16,10 +16,11 @@ def create_system_message():
 def create_human_message(friend):
     prompt = f'【原始记忆】\n{friend.memory}\n'
     prompt += f'【最近对话】\n'
-    message = list(Message.objects.filter(friend=friend).order_by('-id')[:20])
+    message = list(Message.objects.filter(friend=friend).order_by('-create_time', '-id')[:20])
     message.reverse()
     for m in message:
-        prompt += f'user:{m.user_message}\n'
+        source = '实时语音' if m.source == 'voice' else '文字聊天'
+        prompt += f'【来源：{source}】\nuser:{m.user_message}\n'
         prompt += f'ai:{m.output}\n'
     return HumanMessage(prompt)
 def update_memory(friend):

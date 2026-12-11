@@ -1,0 +1,61 @@
+# 补齐用户材料中的搭配、词形与构句要点；不覆盖v1中已有的释义。
+# 分类|词性|英文|中文释义|搭配和翻译提示
+短语与搭配|结构|without doing|而不……；没有做……|根据主句逻辑整体翻译，不要机械拆分 without 与动名词。
+短语与搭配|结构|regard A as B|把A视为B|regard 后接宾语，as 引出对该宾语的看法。
+短语与搭配|结构|relish doing|乐于做……；享受做……|relish 后可接动名词，不接表示目的的不定式。
+短语与搭配|结构|refrain from doing|克制不做……；避免做……|from 为介词，后接动名词。
+短语与搭配|结构|indifferent to|对……漠不关心|to 为介词，后接名词或动名词。
+短语与搭配|结构|in a ... manner|以……方式|manner 侧重做事方式、态度或举止。
+短语与搭配|结构|at one's loudest|处于声音最大或情绪最激烈的状态|one's 按语境替换为相应人称的所有格。
+短语与搭配|结构|It can be tempting to do|很容易想去做……；难免想要做……|it 为形式主语，真正的主语是后面的不定式短语。
+短语与搭配|结构|accuse sb of being...|指责某人……|accuse sb of doing＝指责某人做了某事。
+短语与搭配|短语|take on|承担；接受；呈现|take on a narrative 可译“接受一种说法”。
+短语与搭配|短语|take into account|考虑到；把……纳入考虑|account 在此不是“账户”，短语须整体理解。
+短语与搭配|结构|It is best to|最好……|it 为形式主语，后接不定式说明推荐的做法。
+短语与搭配|结构|in a way that|以……的方式|that 引导的定语从句修饰 way。
+短语与搭配|结构|in such a way that|以这样的方式……以至于……|根据上下文兼顾方式与结果。
+短语与搭配|结构|to avoid|为了避免……|在相关长句中，不定式短语作目的状语。
+短语与搭配|短语|tell whether|分辨是否；判断是否|tell 此处是“分辨”，不是“告诉”。
+短语与搭配|短语|means to ends|达成目的的手段|means 可指手段，ends 可指目的，不能逐字误译。
+短语与搭配|短语|spiral off into|失控地陷入……；思绪发散到……|心理语境宜整体意译，不机械译“螺旋”。
+短语与搭配|短语|could not have gotten by without|没有……就无法应付或度过|注意 could not have 与 without 共同构成的否定逻辑。
+短语与搭配|短语|get by|勉强应付；过得去|get by without＝在没有……的情况下应付过去。
+短语与搭配|短语|unsolicited advice|未经请求的建议；主动提供但未被征求的建议|unsolicited 修饰 advice，不等同于“不请自来的命令”。
+短语与搭配|短语|fight-or-flight|战或逃反应|指面临威胁时反抗或逃跑的应激反应。
+短语与搭配|短语|about you|围绕你；以你为中心|在 make the interaction about you 中按语境意译。
+实义动词|v.|over-identify with|过度认同|over-identifying with 为其-ing形式；identify with＝认同。
+实义动词|v.|demonstrate|证明；表明；展示|demonstrates 为第三人称单数；研究作主语时常译“表明”。
+实义动词|v.|complain|抱怨；投诉|complained 为过去式；complain about＝抱怨……。
+实义动词|v.|condition|使形成条件反射；训练；制约|conditioned 为其分词，须结合心理或行为语境理解。
+实义动词|v.|forge|缔造；建立；伪造|forging connections＝建立联系；forge a document＝伪造文件。
+实义动词|v.|react|作出反应|react harshly to＝对……反应激烈。
+实义动词|v.|accuse|指责；控告|accuse sb of doing＝指责某人做某事。
+名词与状态|n.|recipient|接受者；收件人；受助者|recipients 为复数；根据接受的内容选择译法。
+名词与状态|n.|distraction|干扰；分心的事物|distractions 为复数，不同于 destruction（破坏）。
+名词与状态|n.|rat|老鼠；实验鼠|rats 为复数；实验语境常指实验鼠。
+名词与状态|n.|treadmill|跑步机；单调重复的苦差|treadmills 为复数；比喻义可指枯燥重复的日常。
+名词与状态|n.|validation|验证；确认；认可|心理语境强调他人的感受得到认可。
+名词与状态|n.|interaction|互动；交流|interaction between＝……之间的互动。
+名词与状态|n.|narrative|叙述；叙事；说法|narrative that... 可译“……这种说法”。
+名词与状态|n.|outcome|结果；后果|intended outcome＝预期结果。
+名词与状态|n.|boundary|界限；边界|set boundaries＝设定界限；boundaries 为复数。
+名词与状态|n.|boundaries|界限；边界|在心理或人际交流中常指个人界限。
+名词与状态|n.|conflict|冲突；矛盾|avoid unnecessary conflict＝避免不必要的冲突。
+名词与状态|n.|stress|压力；重音|相关心理语境中指压力，不是语音中的重音。
+名词与状态|n.|advice|建议；忠告|通常为不可数名词；注意区别动词 advise。
+名词与状态|n.|giver|给予者；提供者|advice giver＝提建议的人。
+名词与状态|n.|machine|机器|determine whether a machine...＝判断一台机器是否……。
+名词与状态|n.|robot|机器人|tell whether it was a human or a robot＝分辨它是人还是机器人。
+名词与状态|n./adj.|human|人；人类的|与 robot 对照时译“人、人类”。
+名词与状态|n.|ends|目的；终点|means to ends 中 ends 表示目的。
+修饰与程度|adj.|unsolicited|未经请求的；未被征求的|unsolicited advice＝未经请求的建议。
+修饰与程度|adj.|controlling|控制欲强的；支配性的|being controlling 描述人的行为或性格。
+修饰与程度|adj.|intended|预期的；打算中的|intended outcome＝预期结果。
+修饰与程度|adj.|damaging|有害的；造成损害的|potentially damaging＝可能有害的。
+修饰与程度|adv.|potentially|可能地；潜在地|修饰形容词时可自然译成“可能……的”。
+修饰与程度|adj.|unnecessary|不必要的|unnecessary conflict＝不必要的冲突。
+修饰与程度|adj.|loud|响亮的；大声的|loudest 为最高级；心理语境也可描述情绪表达强烈。
+修饰与程度|adj.|present|在场的；专注当下的|be fully present 强调正念中的专注，而非仅仅到场。
+逻辑衔接|conj.|whether|是否；不管……还是|常引导间接疑问从句，不能漏译“是否”。
+逻辑衔接|adv.|first|首先；先|I first have to do＝我首先必须做。
+逻辑衔接|pron.|one|一个；人；泛指某个人|原句 one couldn't tell 中泛指人，不宜直译为“一”。

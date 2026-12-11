@@ -1,0 +1,262 @@
+# 用户提供的阅读词项，按阅读语义分类；不宣称官方词频或完整1000词。
+# 分类|词性|英文|中文释义|搭配和翻译提示
+实义动词|v.|validate|验证；证实；认可、肯定感受|心理语境常译“认可、共情肯定”。
+实义动词|v.|self-regulate|自我调节|调节自身情绪和行为。
+实义动词|v.|defuse|缓和、化解冲突或紧张|可译“降温、化解”。
+实义动词|v./n.|regard|看待、认为；关注、尊重|regard A as B＝把A视为B。
+实义动词|v.|crave|渴望；迫切需要|名词形式为 craving。
+实义动词|v.|concede|承认；让步|按语境选择“承认属实”或“退让”。
+实义动词|短语|double down on|加倍坚持；变本加厉|整体译，不逐字译成“双倍下注”。
+实义动词|短语|be perceived as|被视为；被看作|be perceived as...＝被认为是……。
+实义动词|短语|over-identifying with|过度认同|identify with 表示认同，不是“识别”。
+实义动词|v.|relish|享受；品味；喜爱|relish doing＝乐于做。
+实义动词|短语|refrain from|避免；克制不做|refrain from doing＝克制不做、避免做。
+实义动词|短语|be fully present|专注当下；全然临在|正念语境不译“完全出席”。
+实义动词|短语|make the interaction about you|让互动围绕你转；使交流以你为中心|about you 在此意译“以你为中心”。
+实义动词|短语|get tied up|被牵绊；陷入纠缠；被占用|without getting tied up＝而不被牵绊。
+实义动词|短语|was presented with|被给予；收到；面临|按后接宾语选择译法。
+实义动词|短语|benefit from|从……受益|得益于、从……中获益。
+实义动词|短语|I first have to do|我首先必须做|first 在此译“首先、先”。
+实义动词|短语|determine whether a machine|判断一台机器是否……|后接 whether 从句，不能漏译“是否”。
+实义动词|v.|demonstrates|表明；证明；展示|主语为研究或实验时常译“表明、证明”。
+实义动词|v.|complained|抱怨说；投诉|后接 that 从句可译“抱怨说……”。
+实义动词|v.|entertain|娱乐；考虑；抱有想法|entertain an idea＝考虑、心存某想法。
+实义动词|短语|being conditioned by|被……条件化；受……制约或塑造|动名词被动，按语境译“受……影响”。
+实义动词|v./动名词|forging|建立、缔造；伪造|forging connections＝建立联系。
+实义动词|短语|sends the mind spiraling off into thinking about|使思绪失控地陷入对……的思考|整体意译，不逐字译“螺旋”。
+实义动词|短语|be caught up in|被卷入；陷入|being caught up in it＝陷入其中。
+名词与状态|n.|recipients|接受者；收件人；受助者|按语境选“接受建议的人、受助者”。
+名词与状态|n.|flight|逃跑；逃避；飞行|fight-or-flight＝战或逃。
+名词与状态|n.|compassion|同情；怜悯；关怀|强调理解他人的痛苦并给予关怀。
+名词与状态|n.|discomfort|不适；不舒服|也可指心理上的不自在。
+名词与状态|n./v.|approach|方法、途径；接近、处理|名词译“方法”，动词译“处理、接近”。
+名词与状态|n.|manner|方式；态度；举止|in a ... manner＝以……方式。
+名词与状态|n./adj.|validation-seeking|寻求认可；寻求认可的|validation 此处不是技术上的“验证”。
+名词与状态|n.|distractions|干扰；分心的事物|复数常译“各种干扰”。
+名词与状态|n.|grid|网格；格栅；电网|AI、测试语境多指“网格”。
+名词与状态|n.|lamb|羔羊；小羊；温顺的人|动词“产羔”的用法较少见。
+名词与状态|n.|rats|老鼠；实验鼠|实验语境常译“实验鼠”。
+名词与状态|n.|treadmills|跑步机；踏车；单调重复的苦差|比喻义可译“枯燥重复的日常”。
+名词与状态|n.|metaphor|隐喻；比喻|通过一种事物理解另一种事物。
+名词与状态|n.|scam|骗局；诈骗|注意不要和 scan（扫描）混淆。
+名词与状态|n.|craving|渴望；强烈欲望|按语境也可译“瘾头”。
+名词与状态|动名词|being caught up in it|被卷入其中；陷入其中|表达一种被牵绊的状态。
+名词与状态|动名词|being fully present|保持专注当下；全然临在|动名词表达状态或行为。
+修饰与程度|adj.|problematic|有问题的；成问题的|常修饰行为、说法或情况。
+修饰与程度|adj./分词|validated|被验证的；被认可的|心理语境通常强调“被认可”。
+修饰与程度|adj.|underlying|潜在的；根本的；隐含的|underlying reasons＝根本原因。
+修饰与程度|adv.|harshly|严厉地；苛刻地；粗暴地|react harshly＝反应激烈。
+修饰与程度|adv.|actively|积极地；主动地|注意区别于 actually（实际上）。
+修饰与程度|adv./adj.|outright|完全地；直截了当地；完全的|按词的位置判断词性。
+修饰与程度|adv.|tactfully|得体地；委婉地|修饰说话或处理事情的方式。
+修饰与程度|adv.|excessively|过度地；过分地|强调超出合理程度。
+修饰与程度|adj.|indifferent|漠不关心的；无动于衷的|indifferent to＝对……漠不关心。
+修饰与程度|adj.|perpetual|永久的；持续不断的；没完没了的|修饰问题、状态时可译“持续不断的”。
+修饰与程度|adv.|frankly|坦率地；说实话|句首常译“坦白说”。
+修饰与程度|adj./分词|irritated|恼怒的；被惹恼的|表状态可译“恼火的”。
+修饰与程度|adj./分词|conditioned|被条件化的；受制约的；训练成的|心理、行为语境按条件反射或习得理解。
+修饰与程度|adj.|startling|令人吃惊的；惊人的|常修饰结果、发现。
+修饰与程度|分词|activating|激活；激活的|按句法区分动作或定语。
+短语与搭配|连接短语|as though|好像；仿佛|后接从句，常含虚拟语气。
+短语与搭配|方式短语|in such a way|以这样的方式|常接 that，表达方式及结果。
+短语与搭配|连接短语|to the point where|到了……的地步|强调程度发展到了某种状态。
+短语与搭配|副词短语|not the other way around|而不是反过来|整体翻译，不逐字拆分。
+短语与搭配|短语|they were at their loudest|他们声音最大时；情绪最激烈时|at one's loudest＝处于最响、最激烈状态。
+短语与搭配|短语|react harshly to|对……反应激烈|harshly 描述反应的严厉程度。
+短语与搭配|短语|harshly to|对……严厉或激烈|常见搭配 react harshly to。
+短语与搭配|短语|not the intended outcome of giving unsolicited advice|并非给出未经请求建议的预期结果|unsolicited advice＝未经请求的建议。
+短语与搭配|短语|without taking on the potentially damaging narrative that|而不接受“……”这种可能有害的说法|take on＝接受、承担；narrative＝说法、叙事。
+短语与搭配|短语|without getting tied up|而不被牵绊；不陷入纠缠|without doing 常译“而不……”。
+短语与搭配|短语|without getting tied up in distractions|而不被各种干扰牵绊|tied up in＝被……缠住、占用。
+短语与搭配|短语|what I had been doing|我此前一直在做的事|过去完成进行时，强调此前持续的动作。
+短语与搭配|短语|that one couldn't tell whether it was a human or a robot|以至于无法分辨它是人还是机器人|one 泛指人；tell whether＝分辨是否。
+短语与搭配|短语|as means to ends that are not ours|作为实现他人目的的手段或工具|means＝手段；ends＝目的，按中文逻辑重组。
+长句精读|句子|It can be tempting in this situation to react harshly to the advice giver and to accuse them of being controlling.|这种情况下，很容易对提建议的人反应激烈，并指责对方控制欲强。|It can be tempting to do＝很容易、难免想去做；accuse sb of being...＝指责某人……。
+长句精读|句子|without taking on the potentially damaging narrative that you could not have gotten by without their help.|而不接受“没有他们的帮助你就无法应付”这种可能有害的说法。|could not have gotten by without＝没有……就无法应付。
+长句精读|句子|It is best to set boundaries in a way that takes into account the individual's underlying reasons for doing what they are doing to avoid unnecessary conflict and more stress.|最好以顾及这个人做当前事情的根本原因的方式来设定界限，以避免不必要的冲突和更多压力。|take into account＝考虑；underlying reasons＝根本原因；to avoid 表目的。
+长句精读|句子|in such a way that one couldn't tell whether it was a human or a robot.|以这样的方式，以至于无法分辨它是人还是机器人。|in such a way that＝以这样的方式……以至于……。
+长句精读|短语|conditioned to the point where|被条件化或受塑造到了……的地步|conditioned＝受训练、受塑造；注意程度结构。
+观点与态度|v.|endorse|支持；赞同|表支持立场。
+观点与态度|v.|advocate|提倡；主张|常后接名词或 doing。
+观点与态度|adj.|favorable|赞同的；有利的|态度语境强调赞同。
+观点与态度|adj.|supportive|支持的|supportive of＝支持……的。
+观点与态度|v.|approve|赞成；批准|approve of＝赞成。
+观点与态度|v.|commend|称赞；赞扬|注意不要和 command（命令）混淆。
+观点与态度|adj.|critical|批评的；关键的|态度题中多表示批评，不一定是“关键的”。
+观点与态度|adj.|skeptical|怀疑的|skeptical about/of＝对……持怀疑态度。
+观点与态度|adj.|dubious|可疑的；怀疑的|表示可信度不足或心存疑虑。
+观点与态度|v.|disapprove|不赞成|disapprove of＝不赞成。
+观点与态度|v.|condemn|谴责|比普通的批评语气更强。
+观点与态度|v.|refute|驳斥|通过论据证明观点错误。
+观点与态度|adj.|ambivalent|矛盾的；态度不明确的|同时持有相互冲突的感受或观点。
+观点与态度|adj.|ambiguous|模棱两可的；含糊的|强调存在不止一种解释。
+观点与态度|adj.|uncertain|不确定的|与 certain（确定的）相对。
+观点与态度|adj.|reluctant|不情愿的|reluctant to do＝不愿做。
+观点与态度|adj.|hesitant|犹豫的|常表达拿不定主意。
+观点与态度|adj.|objective|客观的|作名词也可表示“目标”。
+观点与态度|adj.|neutral|中立的|不偏向任何一方。
+观点与态度|adj.|impartial|公正的；不偏不倚的|强调没有偏私。
+观点与态度|adj.|detached|超然的；不带感情的|阅读态度语境通常指客观疏离。
+论证与逻辑|v.|justify|证明……合理|不要机械译为“正义”。
+论证与逻辑|v./n.|warrant|使……显得正当；理由、依据|论证语境重在“足以支持”。
+论证与逻辑|v.|corroborate|证实；佐证|用更多证据支持已有结论。
+论证与逻辑|v.|contradict|反驳；与……矛盾|contradict a claim＝反驳一项主张。
+论证与逻辑|adj.|plausible|看似合理的|有道理或似乎可信，未必已被证实。
+论证与逻辑|adj.|spurious|虚假的；伪造的|如 spurious correlation＝伪相关。
+论证与逻辑|adj.|valid|有效的；有根据的|论据、推论语境可译“成立的”。
+论证与逻辑|adj.|sound|合理的；可靠的|sound argument＝合理的论证，不是“声音论证”。
+因果与来源|n.|factor|因素|a contributing factor＝促成因素。
+因果与来源|n.|source|来源|可指信息来源或事物起源。
+因果与来源|n.|origin|起源|the origin of＝……的起源。
+因果与来源|短语|derive from|源自|强调来源。
+因果与来源|短语|stem from|源于|常接问题或现象的原因。
+因果与来源|短语|account for|解释；占……比例|按宾语和语境选择词义。
+因果与来源|短语|attribute to|把……归因于|attribute A to B＝把A归因于B。
+变化与影响|v./n.|increase|增加；增长|关注变化方向。
+变化与影响|v./n.|decrease|减少；下降|与 increase 相反。
+变化与影响|v./n.|shift|转变；转移|可指观点、结构或趋势的改变。
+变化与影响|n./v.|transition|过渡；转变|常描述阶段之间的变化。
+变化与影响|v.|transform|转变；彻底改变|比一般 change 更强调显著改变。
+变化与影响|v.|vary|变化；不同|vary from...to...＝从……到……各不相同。
+变化与影响|v.|fluctuate|波动|强调上下变化。
+变化与影响|v./n.|decline|下降；衰退；婉拒|趋势语境多译“下降”。
+变化与影响|v.|diminish|减少；减弱|可指数量或重要性降低。
+变化与影响|v.|expand|扩张；扩大|与 contract 的收缩义相对。
+变化与影响|v.|contract|收缩；订立合同|经济语境中常译“收缩”。
+变化与影响|v.|enhance|提高；增强|enhance efficiency＝提高效率。
+变化与影响|v.|promote|促进；提拔|阅读中常强调推动发展。
+变化与影响|v./n.|boost|推动；提升|给增长或信心提供推动力。
+变化与影响|v.|strengthen|加强|由 strong 派生。
+变化与影响|v.|reinforce|强化；巩固|强调进一步加强已有作用。
+变化与影响|v.|facilitate|促进；使便利|使过程或行动更容易。
+变化与影响|v.|hinder|阻碍|hinder progress＝阻碍进展。
+变化与影响|v.|inhibit|抑制；阻止|强调约束或压制发展。
+变化与影响|v.|impede|妨碍；阻碍|使进展变得困难。
+变化与影响|v.|undermine|削弱；逐渐损害|常搭配信任、基础或权威。
+变化与影响|v.|jeopardize|危害；使陷入危险|强调危及安全或成功。
+变化与影响|v.|deplete|耗尽；大量消耗|可用于能源、资源和库存。
+变化与影响|n.|consequence|后果；结果|as a consequence＝因此。
+变化与影响|n.|implication|影响；含义；暗示|常见复数 implications＝潜在影响。
+变化与影响|n./v.|impact|影响；冲击|impact on＝对……的影响。
+变化与影响|n.|repercussion|间接影响；反作用|通常指不利的后续影响。
+变化与影响|n.|ramification|衍生后果；复杂影响|常用复数，关注连锁结果。
+认知与心理|adj.|cognitive|认知的|cognitive bias＝认知偏差。
+认知与心理|v.|perceive|感知；认为|perceive A as B＝把A看作B。
+认知与心理|n./v.|bias|偏见；使偏向|研究语境也可译“偏差”。
+认知与心理|n.|stereotype|刻板印象|对某类人的固定而简化的看法。
+认知与心理|n.|assumption|假定；假设|未经完全证实的前提。
+认知与心理|n.|intuition|直觉|不经过明确推理的判断。
+认知与心理|adj.|rational|理性的；合理的|与 irrational 相对。
+认知与心理|adj.|irrational|非理性的；不合理的|ir- 在此是否定前缀。
+认知与心理|n.|incentive|激励；刺激因素|经济、行为语境均常见。
+认知与心理|n.|motivation|动机；动力|行为背后的驱动原因。
+认知与心理|n./v.|drive|驱动力；驱动|心理语境不总是“驾驶”。
+认知与心理|n.|impulse|冲动|on impulse＝一时冲动。
+认知与心理|n./v.|urge|强烈欲望；敦促|urge sb to do＝敦促某人做。
+认知与心理|n.|resilience|韧性；恢复力|心理和生态语境均可用。
+认知与心理|n.|vulnerability|脆弱性；易受伤害性|由 vulnerable 派生。
+认知与心理|n.|autonomy|自主权；自主性|强调自我决定的能力。
+认知与心理|n.|well-being|幸福感；安康|整体状态，包括身心健康。
+认知与心理|n.|distress|痛苦；困扰|常表示强烈的心理不适。
+认知与心理|n.|anxiety|焦虑|与 anxious 对应。
+行为与反应|v.|conform|遵从；符合|conform to＝遵守、符合。
+行为与反应|v.|comply|遵守；服从|comply with＝遵守。
+行为与反应|v.|resist|抵制；抵抗|resist doing＝忍住不做。
+行为与反应|v.|adapt|适应；改编|adapt to＝适应；区别 adopt（采用）。
+行为与反应|v.|emulate|模仿；努力赶上|常带有向榜样学习之意。
+行为与反应|v.|scrutinize|细查；仔细审视|强调认真、细致地检查。
+问题与应对|n.|dilemma|困境；两难|常指两种选择都不理想。
+问题与应对|n.|predicament|窘境；困境|强调难以摆脱的处境。
+问题与应对|n.|obstacle|障碍|an obstacle to＝……的障碍。
+问题与应对|n.|barrier|壁垒；障碍|可指实体或抽象阻碍。
+问题与应对|n.|discrepancy|差异；不一致|关注数据或说法之间的不符。
+问题与应对|n.|deficiency|缺陷；不足|如 nutrient deficiency＝营养不足。
+问题与应对|n.|defect|缺点；瑕疵|不等同于 effect（影响）。
+问题与应对|n./v.|challenge|挑战；质疑|按词性和语境选择。
+问题与应对|n.|crisis|危机|复数为 crises。
+问题与应对|n.|threat|威胁|a threat to＝对……的威胁。
+问题与应对|n.|hazard|危害；危险因素|常指潜在的危险源。
+问题与应对|n.|peril|危险；险境|in peril＝处于危险之中。
+问题与应对|v.|address|处理；解决|address a problem，不译“给问题写地址”。
+问题与应对|v.|tackle|应对；着手处理|tackle an issue＝处理问题。
+问题与应对|v.|resolve|解决；决心|resolve a conflict＝解决冲突。
+问题与应对|v.|alleviate|缓解；减轻|常接压力、贫困、痛苦。
+问题与应对|v.|mitigate|减轻；缓和|常指减轻负面影响。
+问题与应对|n./v.|remedy|补救；补救办法|针对问题提供纠正措施。
+问题与应对|n.|intervention|干预；介入|研究和政策语境常见。
+制度与社会|n.|institution|制度；机构|根据上下文判断。
+制度与社会|n.|regulation|监管；法规|既可指规则，也可指监管行为。
+制度与社会|n.|legislation|立法；法律法规|通常是不可数名词。
+制度与社会|n.|policy|政策；方针|区别 police（警察）。
+制度与社会|n.|framework|框架|可指理论或政策的整体结构。
+制度与社会|n.|mechanism|机制；机械装置|抽象语境常译“机制”。
+制度与社会|n.|infrastructure|基础设施|如交通、能源、通信设施。
+制度与社会|n.|governance|治理|强调管理和决策的方式。
+制度与社会|n.|consensus|共识|reach a consensus＝达成共识。
+制度与社会|n.|initiative|倡议；主动性|take the initiative＝采取主动。
+制度与社会|n.|welfare|福利；福祉|社会政策语境多为福利。
+制度与社会|n.|equity|公平；股权|社会语境多指公平，金融语境可指股权。
+制度与社会|n.|inequality|不平等|注意区别 diversity（多样性）。
+制度与社会|n.|mobility|流动性；迁移能力|social mobility＝社会流动性。
+科技与创新|n.|innovation|创新|可指过程或创新成果。
+科技与创新|n.|digitalization|数字化|数字技术融入业务和社会过程。
+科技与创新|n.|automation|自动化|注意与 autonomy（自主性）区别。
+科技与创新|n.|algorithm|算法|解决问题的一套计算步骤。
+科技与创新|名词短语|artificial intelligence (AI)|人工智能|也常简写为 AI。
+科技与创新|名词短语|data privacy|数据隐私|短语整体理解。
+科技与创新|n.|cybersecurity|网络安全|cyber- 与计算机网络相关。
+科技与创新|n.|integration|整合；一体化|强调组合成整体。
+科技与创新|n.|efficiency|效率|区别 effectiveness（有效性）。
+科技与创新|n.|breakthrough|突破|常指重大研究或技术进展。
+科技与创新|adj.|obsolete|过时的；淘汰的|技术语境多指不再使用。
+环境与持续|adj.|sustainable|可持续的|可长期维持而不过度消耗资源。
+环境与持续|n.|emission|排放；排放物|常用复数 emissions。
+环境与持续|n.|carbon|碳|carbon emissions＝碳排放。
+环境与持续|adj.|renewable|可再生的|renewable energy＝可再生能源。
+环境与持续|n.|biodiversity|生物多样性|bio- 表示生物。
+环境与持续|n.|ecosystem|生态系统|系统内生物与环境的整体。
+环境与持续|n.|conservation|保护；节约|环境语境常指资源和生态保护。
+环境与持续|n.|degradation|退化；恶化|environmental degradation＝环境退化。
+经济与市场|n.|productivity|生产力；生产率|强调投入与产出的关系。
+经济与市场|n.|competition|竞争|与 cooperation（合作）区分。
+经济与市场|名词短语|supply chain|供应链|从原料到消费者的供应网络。
+经济与市场|n.|investment|投资|可指资金、时间等的投入。
+经济与市场|n.|inflation|通货膨胀|价格总体水平上升。
+经济与市场|n.|consumption|消费；消耗|与 production（生产）相对。
+经济与市场|n.|revenue|收入；营收|不等同于利润 profit。
+经济与市场|n.|deficit|赤字；不足|与 surplus（盈余）相对。
+经济与市场|n.|surplus|盈余；剩余|与 deficit（赤字）相对。
+经济与市场|n.|stability|稳定性|与 volatility（波动性）相对。
+经济与市场|n.|volatility|波动性；易变性|市场语境常指价格波动程度。
+教育与研究|n.|curriculum|课程体系|不只是单独的一门课。
+教育与研究|名词短语|critical thinking|批判性思维|强调审视证据和推理，不是单纯批评。
+教育与研究|n.|literacy|素养；读写能力|digital literacy＝数字素养。
+教育与研究|adj.|vocational|职业的；职业教育的|vocational training＝职业培训。
+教育与研究|adj.|academic|学术的|也可用于学校教育领域。
+教育与研究|adj.|empirical|实证的；基于经验的|empirical evidence＝实证证据。
+教育与研究|n.|hypothesis|假设|等待证据检验的解释或预测。
+教育与研究|n.|methodology|方法论；研究方法体系|区别单一的 method。
+教育与研究|n.|correlation|相关性|相关性不等于因果关系。
+教育与研究|n.|sample|样本|研究中被观察或测量的子集。
+教育与研究|n./adj.|variable|变量；可变的|按词性判断。
+教育与研究|名词短语|peer review|同行评审|同领域专家对研究进行评价。
+逻辑衔接|adv.|accordingly|因此；相应地|关注前后因果或对应关系。
+逻辑衔接|adv.|consequently|结果；因此|引出后果。
+逻辑衔接|adv.|hence|因此|常引出推论。
+逻辑衔接|adv.|thereby|从而；由此|强调通过前述行为导致结果。
+逻辑衔接|adv.|thus|因此；这样|按逻辑选择译法。
+逻辑衔接|adv.|nevertheless|然而；尽管如此|表达转折让步。
+逻辑衔接|adv.|nonetheless|尽管如此；然而|与 nevertheless 近义。
+逻辑衔接|adv.|conversely|相反地|引出相反的关系或情况。
+逻辑衔接|conj.|whereas|然而；但是|强调两个事实的对照。
+逻辑衔接|adv.|paradoxically|看似矛盾地；反常地|表面矛盾但可能成立。
+逻辑衔接|prep./adv.|notwithstanding|尽管|常用于较正式的让步表达。
+逻辑衔接|adv.|admittedly|诚然；不可否认|先承认一点，再可能转折。
+逻辑衔接|conj.|while|虽然；然而；当……时|需根据逻辑判断让步、对比或时间义。
+逻辑衔接|adv.|notably|尤其；显著地|突出值得注意的例子。
+逻辑衔接|adv.|specifically|具体地；明确地|引出进一步说明。
+逻辑衔接|短语|in particular|特别是；尤其|用于突出个别情况。
+逻辑衔接|短语|to illustrate|举例说明|提示接下来是例子。
+逻辑衔接|连接短语|provided that|假如；只要|引出条件。
+逻辑衔接|prep./分词|given|鉴于；考虑到|given that 引出已知前提。
+逻辑衔接|短语|subject to|受制于；取决于|也可译“须经……”。

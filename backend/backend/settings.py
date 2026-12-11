@@ -150,6 +150,12 @@ else:
 
 MEDIA_URL = os.getenv('MEDIA_URL', '/media/')
 AUTH_COOKIE_DOMAIN = os.getenv('AUTH_COOKIE_DOMAIN', '').strip() or None
+GITEE_CLIENT_ID = os.getenv('GITEE_CLIENT_ID', '').strip()
+GITEE_CLIENT_SECRET = os.getenv('GITEE_CLIENT_SECRET', '').strip()
+GITEE_REDIRECT_URI = os.getenv('GITEE_REDIRECT_URI', '').strip()
+QQ_APP_ID = os.getenv('QQ_APP_ID', '').strip()
+QQ_APP_KEY = os.getenv('QQ_APP_KEY', '').strip()
+QQ_REDIRECT_URI = os.getenv('QQ_REDIRECT_URI', '').strip()
 
 MEDIA_ROOT = BASE_DIR / 'media'
 
@@ -171,6 +177,26 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+}
+
+# Keep production API failures diagnosable through Gunicorn's stderr/journal.
+# Django's default django.request console handler is filtered out when DEBUG=False.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'api_error_console': {
+            'class': 'logging.StreamHandler',
+            'level': 'ERROR',
+        },
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['api_error_console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+    },
 }
 
 # SimpleJWT配置
